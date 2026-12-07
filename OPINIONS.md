@@ -81,3 +81,7 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - “When it's loading it's not giving the user any hope.” Show real stages, elapsed time and what is queued.
 - “it should still kind of say on the screen what you're saying when it's queuing the request.” Keep the active answer and next requests legible together.
 - “Why can't we just copy people's stuff?” Check public dashboards for proven approaches to progress and keeping the visible result available.
+
+## 2026-12-07 | Visual Codex
+
+- “keep our design and codex but if we need to rebuild the foundation so be it.” The primary experience is a fast voice-driven visual workspace. Keep the TV dashboard design.

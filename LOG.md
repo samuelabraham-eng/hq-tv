@@ -1,5 +1,11 @@
 # LOG, hq-tv
 
+## 2026-12-07, native Codex visual results
+
+Codex and the TV worker kept the existing room. Complete fields update the visible rows in place. Signed bars preserve units, source precision and zero. Reconnecting restores the chart, follow-up and distinct listening cue. An offline Privacy selection requests a history clear at the next native handshake. See [sources and attribution](docs/visual-runtime-sources.md).
+
+[Live chart](docs/reviews/room-voice/live-chart-1920.png), [finished comparison](docs/reviews/room-voice/signed-comparison-1920.png) and [busy listening](docs/reviews/room-voice/busy-listening-390.png) use fixtures. Independent and lead visual checks, [pytest](docs/reviews/room-voice/workspace-tests.txt) and WebKit browser runs at 1920, 1280 and 390 pixels covered reconnect, navigation, privacy and precise labels. A separate native transcript replay on the M1 preserved the queued request through a reload. Room acoustics remain unmeasured.
+
 ## 2026-12-06, how Monday works
 
 The [local engineering video](docs/room-guide/how-monday-works.mp4) has nine chapters. It covers wake phrase to screen, Codex and connector roles, live Finances, adding a command and troubleshooting. All 54 narration lines used Monday’s installed Kokoro voice. The [source](docs/room-guide/source/README.md) rebuilds the narration, captions, diagrams and video. The 3:09 MP4 was decoded end to end. Sample data is labeled in the footage.

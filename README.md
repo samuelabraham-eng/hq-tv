@@ -29,6 +29,9 @@ chosen screen and otherwise prefers an attached external display. Reload starts 
 | “Hey Monday, make the title shorter.” during a request | The TV shows the active request, elapsed time, current step and a numbered queue with the words Monday heard. Three can wait by default. |
 | “Hey Monday, what skills do we have installed?” | A searchable native catalog from this Mac’s Codex skills registry. Filter by package or status. |
 | “Open installed-skills.html” after waking Monday | Opens that existing room document inside the dashboard. Generated HTML previews show the authored content and styles in an isolated reader. |
+| “Hey Monday, graph apples ten, oranges twenty, and pears eight” | Chart the supplied counts immediately, then refine the result with Codex. |
+| “Hey Monday” while Codex works | Listen for the cue, then say the next request. The current answer continues and the next request appears in the queue. |
+| “Hey Monday, previous result” or “Next result” | Browse up to six recent results. Ask about the selected one. Close out or turn on Privacy to clear the local display history. |
 | “Visualize it” after a result | Draw the displayed values as cards, a provider breakdown or bars for comparable numbers. The catalog reports enabled skills without usage rankings. |
 | “Hey Monday, switch to fast mode” | Check support on the selected model. While busy, apply a supported choice to the next request. |
 | “Hey Monday, update yourself to wait 12 seconds after the wake word” | On a Mac with the updater installed, propose the setting, check a copy, restart and verify the screen. |

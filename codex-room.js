@@ -1,8 +1,8 @@
-/* The daemon owns the conversation. The board displays the current turn only. */
+/* The daemon owns the conversation and result history. The board holds the displayed result. */
 'use strict';
 
 let roomRequest = null, roomCatalog = null, roomPreviewFetch = null, roomLeadVisible = false;
-let firstRoomFingerprint = '', roomDraft = null;
+let liveRoomCard = null, roomHistory = null, roomDraft = null;
 const endedRoomRequests = new Map();
 
 function codexDecisionPending() {
@@ -25,10 +25,13 @@ function endRoomRequest() {
 function resetCodexRoom() {
   endRoomRequest();
   roomLeadVisible = false;
-  firstRoomFingerprint = '';
+  liveRoomCard = null;
   $('firstRoomView').hidden = true;
   $('wake').classList.remove('has-first-view');
   for (const id of ['firstRoomState','firstRoomTitle','firstRoomSummary','firstRoomLead','firstRoomRows']) $(id).replaceChildren();
+  paintRoomChart('firstRoomChart',null);
+  paintRoomChart('roomChart',null);
+  paintRoomHistory(null);
   roomCatalog = null;
   $('roomFilters').hidden = true;
   $('roomSkillSearch').value = '';
@@ -126,6 +129,7 @@ new MutationObserver(() => {
   paintStatus();
   if (!document.body.classList.contains('privacy')) return;
   closeRoomDraft();
+  paintRoomHistory(null);
   roomActivityDetail = '';
   roomMessageReceipt = '';
   paintStatus();
@@ -473,49 +477,209 @@ function moveRoomPage(direction) {
 $('roomNext').addEventListener('click',() => moveRoomPage('next'));
 $('roomPrevious').addEventListener('click',() => moveRoomPage('previous'));
 
+const chartValue = new Intl.NumberFormat('en-US',{maximumSignificantDigits:17});
+const chartExponent = new Intl.NumberFormat('en-US',{maximumSignificantDigits:17,notation:'scientific'});
+const chartQuantity = /^(?<sign>[+−-])?\s*(?:(?<currency>[$€£¥]|[A-Z]{3})\s*(?<currencySign>[+−-])?\s*)?(?<number>(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)\s*(?<unit>%|°[CF]|[a-zA-Z]+(?:[ /-][a-zA-Z]+){0,2})?$/;
+
+function chartUnitsMatch(detailUnit, unit) {
+  if (/^(?:percent|per cent)$/i.test(detailUnit)) detailUnit = '%';
+  if (detailUnit === unit) return true;
+  if (!/^(?:[a-z]{3,}|ad|hr)$/.test(unit)) return false;
+  return detailUnit === unit+'s' || detailUnit === unit+'es' ||
+    (unit.endsWith('y') && detailUnit === unit.slice(0,-1)+'ies');
+}
+
+function chartPointWords(point, unit) {
+  const {detail,value} = point;
+  if (/[<>]/.test(detail)) return {valueText:'',note:''};
+  const accounting = detail.startsWith('(') && detail.endsWith(')');
+  const parts = chartQuantity.exec(accounting ? detail.slice(1,-1).trim() : detail)?.groups;
+  if (!parts) return {valueText:'',note:detail};
+  const {sign, currency, currencySign, number, unit:detailUnit} = parts;
+  if ((currency && detailUnit) || (sign && currencySign) || (accounting && (!currency || sign || currencySign))) {
+    return {valueText:'',note:''};
+  }
+  const negative = accounting || /[−-]/.test(sign || currencySign || '');
+  const [whole, fraction=''] = number.replaceAll(',','').split('.');
+  const decimals = fraction.replace(/0+$/,'');
+  const magnitude = (whole.replace(/^0+(?=\d)/,'') || '0') + (decimals ? '.'+decimals : '');
+  const matches = magnitude === String(Math.abs(value)) && (value === 0 || negative === (value < 0)) &&
+    chartUnitsMatch(currency || detailUnit || '',unit);
+  return {valueText:matches ? detail : '',note:''};
+}
+
+function roomChartValue(value, unit) {
+  const absolute = Math.abs(value);
+  const format = absolute >= 1e12 || (absolute > 0 && absolute < 1e-5) ? chartExponent : chartValue;
+  const digits = format.format(absolute).replace('-','−');
+  const sign = value < 0 ? '−' : '';
+  if (/^[$€£¥]$/.test(unit)) return [sign+unit+digits,''];
+  if (/^(?:USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|INR|CHF)$/.test(unit)) return [sign+unit+' '+digits,''];
+  if (unit === '%') return [sign+digits+unit,''];
+  return [sign+digits,unit ? ' '+unit : ''];
+}
+
+function normalizeRoomChart(chart) {
+  if (!Array.isArray(chart?.points)) return null;
+  const points = chart.points.slice(0,12).map(point => ({
+    label:roomText(point?.label,120), detail:roomText(point?.detail,360), value:point?.value
+  })).filter(point => point.label && Number.isFinite(point.value));
+  const unit = roomText(chart.unit,28);
+  return points.length ? {points, unit:/[<>]/.test(unit) ? '' : unit} : null;
+}
+
+// Adapts MagicMirror's moduleNeedsUpdate and updateModuleContent (MIT). See docs/visual-runtime-sources.md.
+// Keep existing nodes when the supplied content is equal and refresh only the affected row.
+function refreshRoomList(list, entries, makeRow) {
+  entries.forEach((entry,index) => {
+    const next = makeRow(entry);
+    const current = list.children[index];
+    if (!current) list.append(next);
+    else if (!current.isEqualNode(next)) current.replaceWith(next);
+  });
+  while (list.children.length > entries.length) list.lastElementChild.remove();
+}
+
+function changeRoomText(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
+
+function cleanRoomAnswerLead(value) {
+  const text = roomText(value,600);
+  return /^(?:```(?:json)?\s*)?(?:\{\s*(?:"|\}|$)|\[\s*(?:\{|"|\]|$))/i.test(text) ? '' : text;
+}
+
+function paintRoomChart(id, chart) {
+  const figure = $(id), list = figure.querySelector('ul');
+  figure.hidden = !chart;
+  if (!chart) {
+    list.replaceChildren();
+    figure.style.removeProperty('--zero');
+    return;
+  }
+  const scale = Math.max(...chart.points.map(point => Math.abs(point.value))) || 1;
+  const values = chart.points.map(point => point.value / scale);
+  const min = Math.min(0,...values), max = Math.max(0,...values);
+  const position = value => (value - min) / (max - min || 1) * 100;
+  const zero = position(0), zeroMark = zero + '%';
+  if (figure.style.getPropertyValue('--zero') !== zeroMark) figure.style.setProperty('--zero',zeroMark);
+  refreshRoomList(list,chart.points,point => {
+    const row = document.createElement('li');
+    row.className = 'room-chart-row';
+    row.toggleAttribute('data-negative',point.value < 0);
+    const words = chartPointWords(point,chart.unit);
+    const identity = appendText(row,'div','room-chart-name','');
+    appendText(identity,'strong','room-chart-label',point.label);
+    appendText(identity,'span','room-chart-detail',words.note);
+    const [number,unit] = words.valueText ? [words.valueText,''] : roomChartValue(point.value,chart.unit);
+    const value = appendText(row,'span','room-chart-value',number);
+    if (unit) appendText(value,'small','',unit);
+    const track = appendText(row,'span','room-chart-track','');
+    track.setAttribute('aria-hidden','true');
+    const bar = appendText(track,'span','room-chart-bar','');
+    const end = position(point.value / scale);
+    bar.style.setProperty('--from',Math.min(zero,end)+'%');
+    bar.style.setProperty('--size',Math.abs(end-zero)+'%');
+    return row;
+  });
+}
+
+function roomRowsAlongsideChart(rows, chart) {
+  if (!chart) return rows;
+  return rows.filter(row => !chart.points.some(point => point.label === roomText(row.label,120) &&
+    point.detail === roomText(row.detail,360)));
+}
+
+function paintRoomHistory(history, focusId = '') {
+  roomHistory = Number.isSafeInteger(history?.index) && Number.isSafeInteger(history.count) &&
+    history.index >= 1 && history.index <= history.count ? {index:history.index, count:history.count} : null;
+  const nav = $('roomHistory'), previous = $('roomResultPrevious'), next = $('roomResultNext');
+  nav.hidden = !nativeRoomToken() || !roomHistory || roomHistory.count < 2;
+  changeRoomText('roomHistoryCounter',nav.hidden ? '' : `${roomHistory.index} / ${roomHistory.count}`);
+  changeRoomText('roomHistoryReadout',nav.hidden ? '' : `Result ${roomHistory.index} of ${roomHistory.count}`);
+  previous.disabled = nav.hidden || roomHistory.index === 1;
+  next.disabled = nav.hidden || roomHistory.index === roomHistory.count;
+  if (focusId && !nav.hidden) {
+    const target = $(focusId);
+    (target.disabled ? (previous.disabled ? next : previous) : target).focus({preventScroll:true});
+  }
+}
+
+function keepRoomResultForSpeech(text) {
+  if (!roomHistory || document.body.classList.contains('privacy')) return false;
+  return /^(?:(?:hey\s+)?monday[\s,]+)?(?:show\s+(?:me\s+)?(?:the\s+)?)?(?:previous|next)\s+(?:result|answer|visual|artifact)[.!?]?$/i.test(text.trim());
+}
+
+function moveRoomResult(direction) {
+  if (!nativeRoomToken() || $('roomHistory').hidden || document.body.classList.contains('privacy')) return;
+  if (!sendMonday({type:'simulate', utterance:`Hey Monday, ${direction} result`})) {
+    changeRoomText('roomHistoryReadout','Monday is offline. Try again when it reconnects.');
+  }
+}
+
+$('roomResultPrevious').addEventListener('click',() => moveRoomResult('previous'));
+$('roomResultNext').addEventListener('click',() => moveRoomResult('next'));
+
 function paintRoomDetails(details, label) {
   $('artifactKind').textContent = ['Codex',details.model,label].filter(Boolean).join(' · ');
   $('roomSources').hidden = !details.tools.length;
   $('roomTools').textContent = details.tools.join(' · ');
-  displayRoomPreview(details.preview);
+  paintRoomChart('roomChart',details.chart);
+  paintRoomHistory(details.history,details.focusId);
+  if (!details.chart) displayRoomPreview(details.preview);
 }
 
-function paintFirstRoomView(view, lead) {
+function paintFirstRoomView(view, lead, live = false) {
   if (document.body.classList.contains('privacy')) return;
-  const title = roomText(view?.title,90);
-  if (!title) {
+  const title = roomText(view?.title,90), summary = roomText(view?.summary,320);
+  const rows = Array.isArray(view?.rows) ? view.rows.slice(0,12).map(row => ({
+    label:roomText(row?.label,110), detail:roomText(row?.detail,360)
+  })).filter(row => row.label) : [];
+  const chart = normalizeRoomChart(view?.chart);
+  if (live) {
+    const clearsChart = view?.chart === null && !!liveRoomCard?.chart;
+    if (!title && !summary && !rows.length && !chart && !clearsChart) return;
+    if (keepFollowupAnswer && !summary && !rows.length && !chart) return;
+    if ($('firstRoomView').hidden) clearAnswer();
+    liveRoomCard = {title:title || liveRoomCard?.title || 'Codex preview',
+      summary:summary || liveRoomCard?.summary || '', rows:rows.length ? rows : liveRoomCard?.rows || [],
+      chart:clearsChart ? null : chart || liveRoomCard?.chart || null};
+    paintFirstRoomContent(liveRoomCard,'','Live preview');
+    return;
+  }
+  if (liveRoomCard || (keepFollowupAnswer && !chart)) return;
+  if (!title && !chart) {
     if (lead && !$('firstRoomView').hidden) {
       if ($('firstRoomState').textContent) {
         $('firstRoomState').textContent = '';
         $('firstRoomSummary').textContent = '';
       }
-      if ($('firstRoomLead').textContent !== lead) $('firstRoomLead').textContent = lead;
+      changeRoomText('firstRoomLead',lead);
     } else if (lead && (!roomLeadVisible || $('wReply').textContent !== lead)) {
       showRoomReply(lead,true);
       roomLeadVisible = true;
     }
     return;
   }
-  const summary = roomText(view.summary,320);
-  const rows = Array.isArray(view.rows) ? view.rows.slice(0,6).map(row => ({
-    label:roomText(row?.label,72), detail:roomText(row?.detail,220)
-  })).filter(row => row.label) : [];
-  const provisional = view.provisional === true;
-  const fingerprint = JSON.stringify({title, summary, rows, lead, provisional});
-  if (fingerprint === firstRoomFingerprint) return;
   if ($('firstRoomView').hidden) clearAnswer();
-  firstRoomFingerprint = fingerprint;
-  $('firstRoomState').textContent = provisional && !lead ? 'Preliminary answer' : '';
-  $('firstRoomTitle').textContent = title;
-  $('firstRoomSummary').textContent = summary === lead || (provisional && lead) ? '' : summary;
-  if ($('firstRoomLead').textContent !== lead) $('firstRoomLead').textContent = lead;
-  const list = $('firstRoomRows');
-  list.replaceChildren();
-  for (const row of rows) {
-    const li = appendText(list,'li','artifact-item','');
+  const provisional = view.provisional === true;
+  paintFirstRoomContent({title:title || 'Codex preview',summary:summary === lead || (provisional && lead) ? '' : summary,
+    chart, rows},lead,provisional && !lead ? 'Preliminary answer' : '');
+}
+
+function paintFirstRoomContent(view, lead, state) {
+  changeRoomText('firstRoomState',state);
+  changeRoomText('firstRoomTitle',view.title);
+  changeRoomText('firstRoomSummary',view.summary);
+  changeRoomText('firstRoomLead',lead);
+  paintRoomChart('firstRoomChart',view.chart);
+  refreshRoomList($('firstRoomRows'),roomRowsAlongsideChart(view.rows,view.chart),row => {
+    const li = document.createElement('li');
+    li.className = 'artifact-item';
     appendText(li,'strong','',row.label);
     appendText(li,'span','artifact-detail',row.detail);
-  }
+    return li;
+  });
   $('firstRoomView').hidden = false;
   $('wake').classList.add('has-first-view');
 }
@@ -536,8 +700,8 @@ function showCodexRoom(data) {
   }
   if (data.kind === 'working') {
     if (roomPhase === 'ready' || roomPhase === 'waiting') return;
-    const lead = roomText(data.answerLead,600);
-    if ((lead || data.firstView || data.phase) && data.approvalResolved !== true && codexDecisionPending()) return;
+    const lead = cleanRoomAnswerLead(data.answerLead);
+    if ((lead || data.firstView || data.liveCard || data.phase) && data.approvalResolved !== true && codexDecisionPending()) return;
     if (roomRequest) {
       endRoomRequest();
       $('roomDecision').hidden = true;
@@ -549,8 +713,9 @@ function showCodexRoom(data) {
     const knownPhase = Object.hasOwn(phases,data.phase);
     setRoomActivity(knownPhase ? phases[data.phase] : 'Codex is working',
       knownPhase && !document.body.classList.contains('privacy') ? roomText(data.summary,160) : '');
-    if (!keepFollowupAnswer) paintFirstRoomView(data.firstView,lead);
-    if (knownPhase || data.firstView || lead) showWorkingRoom();
+    if (data.liveCard) paintFirstRoomView(data.liveCard,'',true);
+    if (!liveRoomCard) paintFirstRoomView(data.firstView,lead);
+    if (knownPhase || data.firstView || lead || liveRoomCard) showWorkingRoom();
     return;
   }
   finishRoomWait();
@@ -561,7 +726,10 @@ function showCodexRoom(data) {
     ...data.card, id:roomText(data.turnId,120) || 'room-turn', private:true, source:'Codex'
   });
   const tools = Array.isArray(data.tools) ? [...new Set(data.tools.map(tool => roomText(tool,160)).filter(Boolean))] : [];
-  const details = {model,tools,preview:data.kind === 'answer' ? data.preview : null};
+  const chart = data.kind === 'answer' ? normalizeRoomChart(data.chart) || normalizeRoomChart(data.card?.chart) : null;
+  const focused = document.activeElement?.id;
+  const details = {model,tools,chart,history:data.history,preview:data.kind === 'answer' ? data.preview : null,
+    focusId:['roomResultPrevious','roomResultNext'].includes(focused) ? focused : ''};
   if (card) {
     card.room = details;
     renderArtifact(card);
@@ -579,7 +747,7 @@ function showCodexRoom(data) {
       roomCatalog = {rows,page:0,size:window.matchMedia('(min-width:850px)').matches ? 6 : 3};
       $('artifactCount').textContent = rows.length+' listed';
       drawRoomPage();
-    } else { drawRoomRows(rows); }
+    } else { drawRoomRows(roomRowsAlongsideChart(rows,chart)); }
     paintRoomDetails(details,states[data.kind]);
   }
   roomPhase = data.kind === 'approval' ? 'approval' : 'ready';

@@ -33,6 +33,146 @@ SKILLS = [
 ]
 
 
+def check_live_visual(page, card, event, commands, shot):
+    def panel(name, **data):
+        event({'type':'panel', 'name':name, 'data':data})
+
+    def ask(utterance):
+        event({'type':'transcript', 'text':utterance, 'final':True})
+
+    ask('Hey Monday, compare time saved in editing')
+    card('working', phase='answering', answerLead='{"summary": "raw stream')
+    event({'type':'reply', 'text':'{"title":"unfinished', 'partial':True})
+    expect(page.locator('#roomProgress')).to_have_text('Answer coming in')
+    expect(page.locator('#wReply')).to_be_empty()
+    card('answer', title='earlier result', summary='This stays available while the next answer starts.')
+    ask('Hey Monday, compare time saved in editing')
+    card('working', phase='preparing', firstView={'title':'Your request', 'summary':'Getting the comparison ready.'},
+         liveCard={'title':'editing time saved'})
+    expect(page.get_by_role('heading',name='earlier result')).to_be_visible()
+    expect(page.locator('#firstRoomView')).to_be_hidden()
+
+    first_row = {'label':'Rough cut', 'detail':'The largest time saving came from an improved assembly workflow.'}
+    second_row = {'label':'Color grade', 'detail':'The grade took longer while matching the new camera.'}
+    summary = 'Where the new workflow gained and lost time compared with the last edit.'
+    started = time.monotonic()
+    card('working', phase='answering', liveCard={'kind':'comparison', 'title':'editing time saved', 'summary':summary,
+                                               'rows':[first_row]})
+    expect(page.locator('#firstRoomRows strong')).to_have_text(['Rough cut'], timeout=1500)
+    assert time.monotonic() - started < 1.5
+    first = page.locator('#firstRoomRows li').first.element_handle()
+    card('working', phase='answering', liveCard={'rows':[first_row,second_row]})
+    expect(page.locator('#firstRoomRows strong')).to_have_text(['Rough cut','Color grade'])
+    assert first.evaluate("node => node === document.querySelector('#firstRoomRows li')")
+    assert 'earlier result' not in page.locator('body').inner_text()
+    event({'type':'reply', 'text':'{"title":"unfinished', 'partial':True})
+    card('working', phase='answering', firstView={'title':'Your request'}, answerLead='{"rows":[')
+    expect(page.locator('#firstRoomTitle')).to_have_text('editing time saved')
+    expect(page.locator('#firstRoomLead')).to_be_empty()
+    expect(page.locator('#wReply')).to_be_empty()
+    shot('live-rows')
+
+    panel('room_followup', status='queued', position=1, queue=['Include the audio pass.'])
+    panel('room_listening', active=True, summary='Listening for a follow-up')
+    expect(page.locator('#roomLocalNotice')).to_have_text('Listening for a follow-up')
+    expect(page.locator('#roomQueueList li')).to_have_text(['Include the audio pass.'])
+    expect(page.locator('#roomProgress')).to_have_text('Answer coming in')
+    expect(page.locator('#firstRoomTitle')).to_be_visible()
+    shot('busy-listening')
+    panel('room_listening', active=False, summary='')
+    expect(page.locator('#roomLocalNotice')).to_be_empty()
+
+    points = [{**first_row, 'value':48.5}, {**second_row, 'value':-15.25},
+              {'label':'Audio pass', 'detail':'Same duration as the last edit.', 'value':0}]
+    chart = {'unit':'min', 'points':points}
+    card('working', phase='answering', liveCard={'chart':{'unit':'min','points':points[:2]},
+                                                'rows':[first_row,second_row]})
+    expect(page.locator('#firstRoomChart .room-chart-value')).to_have_text(['48.5 min','−15.25 min'])
+    expect(page.locator('#firstRoomRows')).to_be_empty()
+    shot('live-chart')
+    card('working', phase='answering', liveCard={'chart':None,
+                                                'rows':[first_row,second_row,{'label':'File size','detail':'8 MB'}]})
+    expect(page.locator('#firstRoomChart')).to_be_hidden()
+    expect(page.locator('#firstRoomChart ul')).to_be_empty()
+    expect(page.locator('#firstRoomRows strong')).to_have_text(['Rough cut','Color grade','File size'])
+
+    answer = {'kind':'comparison','title':'editing time saved','summary':summary,
+              'rows':[first_row,second_row,{'label':'Fastest next step','detail':'Start the next edit with the same assembly workflow.'}]}
+    panel('room_followup', status='working', position=0, queue=[])
+    card('answer', chart=chart, card=answer, history={'index':2,'count':2})
+    expect(page.locator('#firstRoomView')).to_be_hidden()
+    expect(page.locator('#firstRoomChart ul')).to_be_empty()
+    expect(page.locator('#roomChart .room-chart-value')).to_have_text(['48.5 min','−15.25 min','0 min'])
+    expect(page.locator('#artifactRows strong')).to_have_text(['Fastest next step'])
+    expect(page.locator('#roomHistoryCounter')).to_have_text('2 / 2')
+    expect(page.get_by_role('button',name='Next result')).to_be_disabled()
+    assert page.locator('#roomChart').evaluate("""figure => {
+        const bars = Array.from(figure.querySelectorAll('.room-chart-bar'), bar => bar.getBoundingClientRect());
+        return Math.abs(bars[0].left - bars[1].right) < 1 && Math.abs(bars[0].left - bars[2].left) < 1 &&
+          Math.abs(bars[0].width / bars[1].width - 48.5 / 15.25) < .03 && bars[2].width === 0 &&
+          bars.every(bar => bar.right <= innerWidth);
+    }""")
+    shot('signed-comparison')
+
+    ask('Hey Monday, show me the previous visual')
+    expect(page.locator('#roomProgress')).to_be_empty()
+    page.get_by_role('button',name='Previous result').focus()
+    page.get_by_role('button',name='Previous result').press('Enter')
+    assert {'type':'simulate','utterance':'Hey Monday, previous result'} in commands
+    card('answer', title='editing handoff', history={'index':1,'count':2},
+         preview={'kind':'html','name':'Visual answer','url':HTML_PREVIEW,'presentation':'visual'})
+    expect(page.locator('#roomChart ul')).to_be_empty()
+    expect(page.locator('#roomHistoryCounter')).to_have_text('1 / 2')
+    expect(page.frame_locator('#roomPreview iframe').get_by_role('heading',name='Editing handoff')).to_be_visible()
+    expect(page.get_by_role('button',name='Previous result')).to_be_disabled()
+    expect(page.get_by_role('button',name='Next result')).to_be_focused()
+    shot('history-html')
+    page.get_by_role('button',name='Next result').click()
+    assert {'type':'simulate','utterance':'Hey Monday, next result'} in commands
+    card('answer', chart=chart, card=answer, history={'index':2,'count':2})
+    expect(page.locator('#roomHistoryCounter')).to_have_text('2 / 2')
+
+    card('answer', title='studio changes', chart={'unit':'$', 'points':[
+        {'label':'Studio A','detail':'$12.00','value':12},
+        {'label':'Studio B','detail':'($8.50)','value':-8.5},
+        {'label':'Studio C','detail':'$8,000.00','value':8},
+        {'label':'Studio D','detail':'<img src=x>','value':-4}]})
+    expect(page.locator('#roomChart .room-chart-value')).to_have_text(['$12.00','($8.50)','$8','−$4'])
+    expect(page.locator('#roomChart img')).to_have_count(0)
+    expect(page.locator('#roomChart .room-chart-detail')).to_have_text(['','','',''])
+    shot('exact-amounts')
+    card('answer', title='appointment changes', chart={'unit':'%', 'points':[
+        {'label':'Studio A','detail':'−4.75%','value':-4.75},
+        {'label':'Studio B','detail':'+7.50 percent','value':7.5}]})
+    expect(page.locator('#roomChart .room-chart-value')).to_have_text(['−4.75%','+7.50 percent'])
+    card('answer', title='appointment count', chart={'unit':'booking','points':[
+        {'label':'Studio A','detail':'24 bookings','value':24}]})
+    expect(page.locator('#roomChart .room-chart-value')).to_have_text('24 bookings')
+
+    ask('Hey Monday, compare the same edits again')
+    card('working', phase='working', firstView={'title':'same edit comparison','chart':chart})
+    expect(page.locator('#firstRoomChart .room-chart-value')).to_have_text(['48.5 min','−15.25 min','0 min'])
+    page.get_by_role('button',name='Privacy',exact=True).click()
+    expect(page.locator('#firstRoomChart ul')).to_be_empty()
+    expect(page.locator('#roomHistoryCounter')).to_be_empty()
+    assert {'type':'clear_room_history'} in commands
+    panel('room_listening', active=True, summary='A private cue sample')
+    expect(page.locator('#roomQueueText')).to_have_text('Listening for a follow-up')
+    panel('room_listening', active=False)
+    card('working', phase='answering', liveCard={'title':'A private result sample','chart':chart})
+    expect(page.locator('#firstRoomTitle')).to_be_empty()
+    page.get_by_role('button',name='Privacy',exact=True).click()
+    card('working', phase='working', liveCard={'title':'unfinished edit','summary':'Checking edit timings.'})
+    expect(page.locator('#firstRoomTitle')).to_have_text('unfinished edit')
+    event({'type':'dismiss'})
+    expect(page.locator('#firstRoomTitle')).to_be_empty()
+    expect(page.locator('#roomHistory')).to_be_hidden()
+    storage = page.evaluate('JSON.stringify(localStorage) + JSON.stringify(sessionStorage)')
+    for private_text in ('A private result sample','A private cue sample','unfinished edit','editing time saved','earlier result'):
+        assert private_text not in storage
+    ask('Hey Monday, review the next request')
+
+
 def check(browser, width, height, native, shots):
     context = browser.new_context(viewport={'width': width, 'height': height}, reduced_motion='reduce')
     if native:
@@ -103,7 +243,9 @@ def check(browser, width, height, native, shots):
         expected_hello = {'type':'hello'}
     assert any(msg == expected_hello for msg in commands)
     resume = {'type':'room_resume', 'data':{'phase':'working','summary':'Codex received your request.',
-              'active':'Look into the studio lighting', 'queue':['Add a backup option.'], 'elapsed':42}}
+              'active':'Look into the studio lighting', 'queue':['Add a backup option.'], 'elapsed':42,
+              'listening':True, 'liveCard':{'title':'studio lighting costs','chart':{'unit':'$','points':[
+                  {'label':'Lights','detail':'$12.00','value':12},{'label':'Stand','detail':'$4.00','value':4}]}}}}
     if not native:
         event(resume)
         card('answer', title='Unrequested result')
@@ -172,11 +314,16 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#artifactRows li strong').first).to_have_text('Model 1')
     event({'type':'transcript','text':'Show installed skills','final':True})
     card('catalog', catalog='skills', title='installed skills', summary='Skills reported by Codex on this Mac.',
+         history={'index':2,'count':2},
          rows=[{'label':f'{group}:{label}' if label == 'Animation timing' else label, 'group':group, 'detail':detail,
                 'status':'Disabled' if label == 'Type proof' else 'Enabled'} for label,group,detail in SKILLS])
     expect(page.get_by_role('searchbox', name='Search skills')).to_be_visible()
     expect(page.locator('#artifactRows li')).to_have_count(9 if width >= 1250 and height >= 900 else 6 if width >= 850 else 3)
     expect(page.locator('#roomFilterCount')).to_contain_text('of 14 skills')
+    if native:
+        expect(page.locator('#roomHistoryCounter')).to_have_text('2 / 2')
+    else:
+        expect(page.locator('#roomHistory')).to_be_hidden()
     assert page.locator('#roomPages').evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
     assert page.locator('#artifactRows li').last.evaluate('''el =>
         el.getBoundingClientRect().bottom + 2 <= document.getElementById('roomPages').getBoundingClientRect().top''')
@@ -292,6 +439,8 @@ def check(browser, width, height, native, shots):
     page.evaluate("document.body.classList.add('privacy')")
     expect(preview_frame).to_have_count(0)
     page.evaluate("document.body.classList.remove('privacy')")
+    if native:
+        check_live_visual(page, card, event, commands, shot)
     approval('operation-one')
     if not native:
         expect(page.locator('#roomDecisionStatus')).to_contain_text('Open Samuel HQ on this Mac')
@@ -366,6 +515,10 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#roomCurrentText')).to_have_text('Look into the studio lighting')
     expect(page.locator('#roomQueueList li')).to_have_text(['Add a backup option.'])
     expect(page.locator('#roomElapsed')).to_have_text(re.compile(r'0:4[2-9] elapsed'))
+    expect(page.locator('#roomLocalNotice')).to_have_text('Listening for a follow-up')
+    expect(page.locator('#firstRoomChart .room-chart-value')).to_have_text(['$12.00','$4.00'])
+    event({'type':'panel','name':'room_listening','data':{'active':False}})
+    expect(page.locator('#roomLocalNotice')).to_be_empty()
     update('error', summary='Finish the active request before updating.')
     expect(page.locator('#roomLocalNotice')).to_have_text('Finish the active request before updating.')
     expect(page.locator('#roomProgress')).to_have_text('Codex is working')
@@ -444,6 +597,7 @@ def check(browser, width, height, native, shots):
     page.reload()
     page.wait_for_function("ws?.readyState === 1")
     assert page.evaluate("document.body.classList.contains('privacy')")
+    assert [m for m in commands if m['type'] == 'hello'][-1].get('clearRoomHistory') is True
     event(resume)
     card('answer', title='Should remain private')
     event({'type':'mic','ok':False,'disabled':True})
@@ -481,6 +635,15 @@ def check(browser, width, height, native, shots):
     assert sockets[-1] is reloaded_socket
     shot('update-complete')
     assert 'Monday voice update' not in page.evaluate('JSON.stringify(localStorage) + JSON.stringify(sessionStorage)')
+    reloaded_socket.close()
+    page.wait_for_function('ws?.readyState !== 1')
+    # Privacy was turned on and off while the helper was unreachable. The next
+    # authenticated hello clears history before the daemon can resume work.
+    page.locator('#privBtn').click()
+    page.locator('#privBtn').click()
+    page.wait_for_function('ws?.readyState === 1', timeout=9000)
+    assert not page.evaluate("document.body.classList.contains('privacy')")
+    assert [m for m in commands if m['type'] == 'hello'][-1].get('clearRoomHistory') is True
     assert not errors, errors
     context.close()
 
