@@ -5,10 +5,6 @@ let roomRequest = null, roomCatalog = null, roomPreviewFetch = null, roomLeadVis
 let firstRoomFingerprint = '', roomDraft = null;
 const endedRoomRequests = new Map();
 
-function roomText(value, limit = 1000) {
-  return typeof value === 'string' ? value.trim().slice(0, limit) : '';
-}
-
 function codexDecisionPending() {
   return !!roomRequest && Date.now() < roomRequest.expires;
 }
@@ -62,7 +58,7 @@ function clearRoomPreview() {
   }
   figure.querySelector('iframe')?.remove();
   $('roomCaption').textContent = '';
-  $('artifactView').classList.remove('with-preview','with-document');
+  $('artifactView').classList.remove('with-preview','with-document','with-visual','with-skills-visual');
   figure.hidden = true;
 }
 
@@ -104,13 +100,19 @@ async function displayRoomDocument(preview, figure, caption) {
     const documentText = await response.text();
     if (roomPreviewFetch !== controller || document.body.classList.contains('privacy')) return;
     const frame = document.createElement('iframe');
-    frame.title = name;
+    const visual = preview.presentation === 'visual';
+    const skills = visual && documentText.includes('<div class="skill-view">');
+    frame.title = visual ? $('artifactTitle').textContent || name : name;
+    frame.tabIndex = 0;
+    if (skills) frame.setAttribute('aria-describedby', 'roomCaption');
     frame.setAttribute('sandbox','');
     frame.referrerPolicy = 'no-referrer';
     frame.srcdoc = documentText;
     figure.insertBefore(frame,caption);
     $('artifactView').classList.add('with-document');
-    caption.textContent = name;
+    if (visual) $('artifactView').classList.add('with-visual');
+    if (skills) $('artifactView').classList.add('with-skills-visual');
+    caption.textContent = skills ? 'Scroll inside if more skills are below.' : name;
   } catch (error) {
     if (roomPreviewFetch === controller) caption.textContent = 'Preview unavailable.';
   } finally {
@@ -124,7 +126,6 @@ new MutationObserver(() => {
   paintStatus();
   if (!document.body.classList.contains('privacy')) return;
   closeRoomDraft();
-  $('roomOpening').textContent = '';
   roomActivityDetail = '';
   roomMessageReceipt = '';
   paintStatus();
@@ -549,10 +550,7 @@ function showCodexRoom(data) {
     setRoomActivity(knownPhase ? phases[data.phase] : 'Codex is working',
       knownPhase && !document.body.classList.contains('privacy') ? roomText(data.summary,160) : '');
     if (!keepFollowupAnswer) paintFirstRoomView(data.firstView,lead);
-    if (knownPhase || data.firstView || lead) {
-      if (!hasRoomAnswer() && !document.body.classList.contains('privacy')) $('roomOpening').textContent = questionText;
-      showWorkingRoom();
-    }
+    if (knownPhase || data.firstView || lead) showWorkingRoom();
     return;
   }
   finishRoomWait();

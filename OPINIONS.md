@@ -74,3 +74,10 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - Clock. “I want you to update Samuel Abraham Monday so that it shows a number instead of the words.” Show digits on the TV.
 
 - Message review. “Send X, Y, and Z a text saying this, this, and this. Draft it first.” Show the actual recipients and exact text before an explicit send decision. Dictated names or words can be wrong. Leave corrections visible before sending.
+
+## 2026-12-06 | Skills, visuals and visible progress
+
+- “Visualize it” after a skill list must produce an actual visual on the TV.
+- “When it's loading it's not giving the user any hope.” Show real stages, elapsed time and what is queued.
+- “it should still kind of say on the screen what you're saying when it's queuing the request.” Keep the active answer and next requests legible together.
+- “Why can't we just copy people's stuff?” Check public dashboards for proven approaches to progress and keeping the visible result available.

@@ -470,16 +470,38 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .board-deck .wake .foot{min-height:44px;padding:4px 0 0;font-size:clamp(12px,1vw,17px);gap:10px}
 .board-deck .wake .foot button{border:0;min-height:40px}
 .board-deck .wake .foot span{flex:1}
-.turn-activity{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px clamp(12px,1.25vw,24px);flex:none;
- padding:clamp(8px,1.2vh,17px) clamp(0px,1.2vw,30px);border-bottom:var(--border);
- font-size:clamp(14px,1.15vw,22px);line-height:1.35;color:var(--dim)}
+.turn-activity{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(16px,2.2vw,42px);flex:none;
+ border-bottom:var(--border);background:var(--tile);font-size:clamp(14px,1.12vw,21px);line-height:1.38;color:var(--bone)}
+.turn-activity:has(.room-queue:not([hidden])){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 .turn-activity[hidden],.room-companion[hidden],.first-room-view[hidden],body.privacy .first-room-view{display:none}
-.scene-progress{color:var(--accent);font-size:.88em;line-height:1.4;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.scene-progress::before{content:"";display:inline-block;background:currentColor;width:.48em;height:.48em;
- border-radius:50%;vertical-align:.18em;margin-right:.6em}
-.turn-activity p{flex:1 1 19em;color:var(--bone);overflow-wrap:anywhere}
-.turn-activity :is(strong,p,span):empty{display:none}
-.turn-activity .queue-notice{color:var(--bone);font-size:.9em}
+.turn-main,.room-queue{min-width:0;padding:clamp(9px,1.34vh,16px) clamp(12px,1.2vw,30px)}
+.turn-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px clamp(10px,1vw,20px)}
+.scene-progress{color:var(--accent);font-size:.82em;line-height:1.4;font-weight:800;letter-spacing:.065em;text-transform:uppercase}
+.scene-progress::before{content:"";display:inline-block;background:currentColor;width:.52em;height:.52em;
+ border-radius:50%;vertical-align:.16em;margin-right:.62em}
+.turn-activity[data-running=true] .scene-progress::before{animation:room-status-pulse 2.4s ease-in-out infinite alternate}
+.turn-activity[data-outcome=success] .scene-progress{color:var(--ok)}
+.turn-activity:is([data-outcome=error],[data-outcome=rollback]) .scene-progress{color:var(--bone)}
+.turn-activity:is([data-outcome=error],[data-outcome=rollback]) .scene-progress::before{background:var(--alert)}
+@keyframes room-status-pulse{from{opacity:.48}to{opacity:1}}
+.room-elapsed{color:var(--dim);font-size:.83em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.room-current{font-size:1.07em;font-weight:700;letter-spacing:-.018em;margin-top:.22em;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-current,.turn-activity p,.room-queue li{overflow-wrap:anywhere}
+.room-queue{border-left:var(--border)}
+.room-queue[hidden],.turn-activity :is(strong,span,p,ol):empty{display:none}
+body.privacy .room-current,body.privacy .room-queue ol{display:none}
+.queue-notice{color:var(--accent);font-size:.82em;font-weight:800;letter-spacing:.065em;text-transform:uppercase}
+.room-queue ol{margin:.22em 0 0;list-style:none;counter-reset:room-queue}
+.room-queue li{display:grid;grid-template-columns:1.15em minmax(0,1fr);gap:.35em;counter-increment:room-queue}
+.room-queue li::before{content:counter(room-queue) ".";color:var(--accent);font-size:.9em}
+.room-queue li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.turn-meta{color:var(--dim);font-size:.84em;margin-top:.2em}
+#roomLocalNotice{color:var(--accent)}
+.wake:not(.has-first-view,.has-artifact,.has-reply,.has-purchases,.has-message-draft):not(:has(.room-companion:not([hidden])))
+ .turn-activity:has(.room-current:not(:empty)) .room-current{font-size:clamp(27px,3.4vw,65px);line-height:1.08;letter-spacing:-.05em}
+.wake:not(.has-first-view,.has-artifact,.has-reply,.has-purchases,.has-message-draft):not(:has(.room-companion:not([hidden])))
+ .turn-activity:has(.room-current:not(:empty)) .turn-main{padding-block:clamp(14px,3vh,36px)}
 .room-companion{display:flex;align-items:baseline;gap:.3em;padding:.15em 0 .3em;margin-bottom:.25em;
  border-bottom:var(--border);color:var(--bone);font-size:clamp(43px,6.5vw,105px);font-weight:800;
  line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
@@ -577,8 +599,6 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .first-room-view .artifact-detail{font-size:clamp(15px,1.2vw,23px)}
 .first-room-view .reply{margin-top:.45em;max-width:54ch}
 .wake.has-first-view .heard,.wake:not(.has-reply) .heard,.wake.has-first-view #wReply{display:none}
-.room-opening{font-size:clamp(20px,2vw,36px);color:var(--dim);overflow-wrap:anywhere;max-width:52ch}
-.room-opening:empty,body.privacy .room-opening{display:none}
 @media(min-width:850px){.first-room-view .artifact-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .room-draft{max-width:920px;margin-top:clamp(12px,2vh,24px)}
 .room-draft[hidden],body.privacy .room-draft,.room-draft [hidden]{display:none}
@@ -606,6 +626,15 @@ body:not(.privacy) .wake:not(.composing) .with-document{display:flex;flex-direct
 .board-deck .with-document .artifact-summary{font-size:clamp(16px,1.2vw,22px)}
 .with-document .room-preview{display:flex;flex:1;flex-direction:column;margin:.7em 0 0}
 .with-document .room-preview iframe{flex:1;height:auto;min-height:210px}
+body:not(.privacy) .wake:not(.composing) .answer-body:has(.with-visual){padding:0}
+.with-visual .room-preview{margin:0}
+.with-visual .room-preview iframe{background:var(--ground);border:0;border-radius:0}
+.with-visual :is(.artifact-kicker,.artifact-title,.artifact-summary,#roomCaption){display:none}
+.room-preview iframe:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.with-skills-visual #roomCaption{display:block;margin:0;padding:.38em clamp(6px,1.2vw,30px);border-top:var(--border)}
+.with-skills-visual #roomCaption::before{content:"↓";color:var(--accent);margin-right:.55em}
+#wakeTouchHint{display:none}
+@media(max-width:760px) and (pointer:coarse){#wakeHint{display:none}#wakeTouchHint{display:inline}}
 .board-deck .wake:not(.composing) .answer-body:has(.room-skills){padding-top:clamp(16px,2.7vh,32px)}
 .board-deck .artifact-view:has(.room-skills) .artifact-title{font-size:clamp(34px,3.8vw,68px)}
 .room-filters{display:grid;grid-template-columns:minmax(12em,2fr) minmax(10em,1fr) minmax(8em,1fr);
@@ -660,13 +689,15 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
  .monday{gap:7px}.monday :is(.close-turn,.mic-toggle){padding:0 6px}
  .monday.working .mic-toggle{display:none}
  .monday.mic-off .ask-btn{padding:0 6px}.monday.mic-off .tx{white-space:normal}
- .turn-activity{column-gap:12px}.scene-progress{font-size:12px}
+ .turn-activity:has(.room-queue:not([hidden])){grid-template-columns:1fr}
+ .room-queue{border-left:0;border-top:var(--border)}
+ .scene-progress{font-size:12px}
  .asking-alongside .ask-entry{flex-wrap:wrap}.asking-alongside .ask-entry input{flex-basis:100%}
  .scene-framework{grid-template-columns:1fr;gap:30px;margin-top:14px;padding-top:18px}.scene-card-shapes{width:96px;margin-top:18px}.board-deck .wake .foot{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
  .board-deck>.veil,.board-deck>.grid,.board-deck>.wb{transition:none!important;transform:none!important}
- .scene-signal i::before{animation:none}
+ .scene-signal i::before,.turn-activity[data-running=true] .scene-progress::before{animation:none}
 }
 </style>
 <body>
@@ -823,11 +854,20 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <div class="turn-activity" id="turnActivity" role="status" hidden>
-      <strong class="scene-progress" id="roomProgress"></strong>
-      <p id="roomActivityDetail"></p><span class="queue-notice" id="roomQueueText"></span>
-      <p id="roomMessageReceipt"></p>
-    </div>
+    <section class="turn-activity" id="turnActivity" aria-label="Room activity" hidden>
+      <div class="turn-main">
+        <div class="turn-head"><strong class="scene-progress" id="roomProgress" role="status"></strong>
+          <span class="room-elapsed" id="roomElapsed" role="timer"></span></div>
+        <p class="room-current" id="roomCurrentText"></p>
+        <p class="turn-meta" id="roomActivityDetail"></p>
+        <p class="turn-meta" id="roomLocalNotice" role="status"></p>
+        <p class="turn-meta" id="roomMessageReceipt" role="status"></p>
+      </div>
+      <section class="room-queue" id="roomQueue" aria-labelledby="roomQueueText" hidden>
+        <p class="queue-notice" id="roomQueueText" role="status"></p>
+        <ol id="roomQueueList" role="list" aria-label="Queued requests in order"></ol>
+      </section>
+    </section>
     <div class="answer-body" id="answerBody" tabindex="0" aria-label="Monday answer">
       <section class="scene-wait" id="sceneWait" aria-live="polite" hidden>
         <div class="finance-heading">
@@ -844,7 +884,6 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
       <div class="heard dim" id="wHeard">go ahead</div>
       <div class="reply" id="wReply" aria-live="polite"></div>
       <div class="room-companion" id="roomCompanion" aria-label="Local time" hidden><span id="companionClockDigits"></span><small id="companionClockPeriod"></small></div>
-      <p class="room-opening" id="roomOpening"></p>
       <section class="first-room-view" id="firstRoomView" aria-labelledby="firstRoomTitle" hidden>
         <p class="scene-overline" id="firstRoomState"></p>
         <h2 class="artifact-title" id="firstRoomTitle"></h2>
@@ -934,7 +973,9 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
       <span id="roomPageLabel" role="status"></span><span id="roomFilterCount" role="status" hidden></span>
       <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
     </nav>
-    <div class="foot"><span id="wakeHint">Press Escape to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">Mute 30 min</button></div>
+    <div class="foot"><span id="wakeHint">Press Escape to return to the board.</span>
+      <span id="wakeTouchHint">Tap Dashboard to return to the board.</span>
+      <button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">Mute 30 min</button></div>
   </section>
 </div>
   </div>
@@ -1888,7 +1929,7 @@ poll();
 setInterval(poll, 15000);
 // ---- Monday, over her own websocket. Absent daemon = honest "offline". ----
 
-var ws = null, retry = null;
+var ws = null, retry = null, nativeRoomPageId = null;
 var hideTimer = null, hideDeadline = 0, suppressVeilUntil = 0;
 var awaitingDashboardDismiss = false, reopenedAfterClose = false;
 var micAvailable = null, micDisabled = false, mutedUntil = 0, composing = false, turnState = 'idle';
@@ -1901,6 +1942,10 @@ try {
   if (Array.isArray(stored)) savedArtifacts = stored.map(normalizeArtifact).filter(function (a) { return a && !a.private; }).slice(0,8);
 } catch (e) {}
 var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking', connecting: 'voice' };
+
+function roomText(value, limit = 1000) {
+  return typeof value === 'string' ? value.trim().slice(0, limit) : '';
+}
 
 function nativeRoomToken() {
   if (window !== window.top || location.href !== 'http://127.0.0.1:9770/') return null;
@@ -1923,7 +1968,6 @@ function clearAnswer() {
   $('wHeard').className = 'heard dim';
   $('wReply').textContent = '';
   $('artifactView').hidden = true;
-  $('roomOpening').textContent = '';
   shownArtifact = null;
   ['artifactKind','artifactCount','artifactTitle','artifactSummary','artifactRows'].forEach(function (id) {
     $(id).replaceChildren();
@@ -1957,6 +2001,9 @@ function displayWake() {
 
 function hideWake() {
   roomQueueNotice = roomMessageReceipt = '';
+  roomQueuedRequests = [];
+  roomUpdate = null;
+  clearTimeout(roomLocalNoticeTimer);
   if (typeof closeRoomDraft === 'function') closeRoomDraft();
   finishRoomWait();
   questionText = '';
@@ -1985,6 +2032,7 @@ function hideWake() {
 
 function closeWake() {
   var fromProgress = document.activeElement === $('mClose');
+  if (roomUpdate?.id) dismissedRoomUpdateId = roomUpdate.id;
   ignoreSceneResult = true;
   suppressVeilUntil = Date.now() + 1500;
   hideWake();
@@ -1999,7 +2047,7 @@ function muteMonday(minutes) {
 }
 
 function openComposer() {
-  if (typeof roomDecisionPending === 'function' && roomDecisionPending()) return;
+  if (roomUpdate?.running || (typeof roomDecisionPending === 'function' && roomDecisionPending())) return;
   reopenedAfterClose = awaitingDashboardDismiss;
   var alongside = answerPending || roomPhase === 'waiting';
   if (!alongside && !hasRoomAnswer()) document.body.dataset.scene = 'compose';
@@ -2109,28 +2157,50 @@ document.addEventListener('keydown', function (e) {
 
 function paintStatus() {
   var online = !!ws && ws.readyState === 1;
-  var waiting = answerPending || roomPhase === 'waiting';
+  var updating = roomUpdate?.running === true;
+  var waiting = answerPending || roomPhase === 'waiting' || updating;
   var timedMute = mutedUntil > Date.now();
   var handsFree = !micDisabled && micAvailable === true && !timedMute;
   $('wakeMute').hidden = !handsFree || composing || waiting;
-  $('wakeType').hidden = composing ||
+  $('wakeType').hidden = composing || updating ||
     (typeof roomDecisionPending === 'function' && roomDecisionPending());
   $('wakeType').textContent = waiting ? 'Ask a follow-up' : 'Ask another';
-  $('sceneHomeLabel').textContent = answerPending ? 'Close out' : 'Dashboard';
+  var homeLabel = answerPending || updating ? 'Close out' : 'Dashboard';
+  $('sceneHomeLabel').textContent = homeLabel;
+  $('wakeTouchHint').textContent = composing && $('wake').classList.contains('asking-alongside') ?
+    'Tap Cancel to close the follow-up.' : 'Tap ' + homeLabel + ' to return to the board.';
   $('mClose').hidden = !answerPending;
   $('mSaved').hidden = answerPending;
   $('mMic').hidden = !online || micAvailable === null;
   $('mMic').textContent = micDisabled || timedMute ? 'Turn mic on' : 'Turn mic off';
   var privateMode = document.body.classList.contains('privacy');
-  var progress = roomActivityLabel;
-  var detail = privateMode ? '' : roomActivityDetail;
-  var receipt = roomLocalNotice || roomQueueNotice;
+  var update = !answerPending ? roomUpdate : null;
+  var progress = update ? (update.running && !online ? 'Reconnecting to Monday' : update.label) : roomActivityLabel;
+  var active = privateMode ? '' : update?.title || (answerPending ? roomActiveQuestion : '');
+  var detail = privateMode ? '' : update ? update.summary : roomActivityDetail;
+  var localNotice = privateMode ? '' : roomLocalNotice;
+  var receipt = localNotice || roomQueueNotice;
   var messageReceipt = privateMode ? '' : roomMessageReceipt || roomDetachedNotice;
-  $('turnActivity').hidden = !progress && !receipt && !messageReceipt;
+  var queueLabel = roomQueueNotice || receipt;
+  var extraNotice = roomQueueNotice ? localNotice : '';
+  var activity = $('turnActivity');
+  activity.hidden = !progress && !queueLabel && !messageReceipt;
+  activity.dataset.running = String(update ? update.running : answerPending);
+  activity.dataset.outcome = update?.phase || '';
   if ($('roomProgress').textContent !== progress) $('roomProgress').textContent = progress;
+  if ($('roomCurrentText').textContent !== active) $('roomCurrentText').textContent = active;
   if ($('roomActivityDetail').textContent !== detail) $('roomActivityDetail').textContent = detail;
-  if ($('roomQueueText').textContent !== receipt) $('roomQueueText').textContent = receipt;
+  if ($('roomLocalNotice').textContent !== extraNotice) $('roomLocalNotice').textContent = extraNotice;
+  if ($('roomQueueText').textContent !== queueLabel) $('roomQueueText').textContent = queueLabel;
+  $('roomQueue').hidden = !queueLabel;
+  var queue = privateMode ? [] : roomQueuedRequests;
+  var list = $('roomQueueList');
+  if (list.childElementCount !== queue.length || queue.some((item,i) => item !== list.children[i].textContent)) {
+    list.replaceChildren();
+    queue.forEach(item => appendText(appendText(list, 'li', '', ''), 'span', '', item));
+  }
   if ($('roomMessageReceipt').textContent !== messageReceipt) $('roomMessageReceipt').textContent = messageReceipt;
+  paintRoomElapsed();
   var state = ignoreSceneResult ? 'idle' : turnState, text = 'Say “Hey Monday”';
   var hint = 'Say “Hey Monday, show my recent card purchases.”';
   if (!online) { state = 'down'; text = 'Monday is offline'; hint = 'Reconnecting…'; }
@@ -2163,7 +2233,7 @@ function setMonday(state) {
   paintStatus();
   if (composing || browsingSaved || ignoreSceneResult || Date.now() < suppressVeilUntil) return;
   if (typeof roomDecisionPending === 'function' && roomDecisionPending()) return;
-  if (roomPhase === 'waiting' || answerPending) return;
+  if (roomPhase === 'waiting' || answerPending || roomUpdate?.running) return;
   var hasAnswer = hasRoomAnswer();
   if (state === 'idle' || state === 'down') {
     if (!$('veil').classList.contains('show')) return;
@@ -2187,7 +2257,7 @@ function setMonday(state) {
 }
 
 function hasRoomAnswer() {
-  return !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden || !$('firstRoomView').hidden;
+  return !!roomUpdate || !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden || !$('firstRoomView').hidden;
 }
 
 function expireAnswer() {
@@ -2205,7 +2275,7 @@ function expireAnswer() {
 }
 
 function beginQuestion(text, accepted = false) {
-  if (Date.now() < suppressVeilUntil) return;
+  if (Date.now() < suppressVeilUntil || roomUpdate?.running) return;
   if (typeof keepCatalogForSpeech === 'function' && keepCatalogForSpeech(text)) return;
   if (/^(?:hey )?monday[.!? ,]*$/i.test(text.trim())) return;
   if (composing && !$('wake').classList.contains('asking-alongside')) closeComposer();
@@ -2215,8 +2285,14 @@ function beginQuestion(text, accepted = false) {
     roomActivityDetail = '';
     roomLocalNotice = '';
   }
-  if (!answerPending) roomMessageReceipt = '';
+  if (!answerPending) {
+    if (roomUpdate?.id) dismissedRoomUpdateId = roomUpdate.id;
+    roomUpdate = null;
+    roomMessageReceipt = '';
+    keepFollowupAnswer = !$('artifactView').hidden || !!$('wReply').textContent;
+  }
   questionText = text;
+  roomActiveQuestion = roomText(text.replace(/^(?:hey\s+)?monday(?:[,\s]+|$)/i, ''), 240);
   stepContext = shownArtifact;
   if (roomPhase !== 'waiting') showAnswerPending();
 }
@@ -2224,6 +2300,8 @@ function beginQuestion(text, accepted = false) {
 var roomPhase = '', ignoreSceneResult = true;
 var answerPending = false, keepFollowupAnswer = false, questionText = '';
 var roomActivityLabel = '', roomActivityDetail = '', roomQueueNotice = '', roomLocalNotice = '';
+var roomTaskStarted = null, roomActiveQuestion = '', roomQueuedRequests = [], roomLocalNoticeTimer;
+var roomUpdate = null, dismissedRoomUpdateId = '';
 var roomMessageReceipt = '', roomDetachedNotice = '', roomDetachedTimer;
 var financeView = 'purchases', financeSection = 'overview', financeOrder = 'date';
 var financeCanSort = false, financeRowCount = 0, financeAccountCount = 0;
@@ -2259,6 +2337,9 @@ function finishRoomWait() {
   roomPhase = '';
   answerPending = false;
   keepFollowupAnswer = false;
+  roomTaskStarted = null;
+  roomActiveQuestion = '';
+  clearTimeout(roomLocalNoticeTimer);
   roomActivityLabel = roomActivityDetail = roomLocalNotice = '';
   $('roomCompanion').hidden = true;
   $('sceneWait').hidden = true;
@@ -2269,6 +2350,7 @@ function showAnswerPending() {
   if (roomPhase === 'waiting') return;
   roomPhase = '';
   answerPending = true;
+  if (roomTaskStarted === null) roomTaskStarted = performance.now();
   hideDeadline = 0;
   clearTimeout(hideTimer);
   $('wState').textContent = 'thinking';
@@ -2289,6 +2371,20 @@ function setRoomActivity(label, detail = '') {
   paintStatus();
 }
 
+function paintRoomElapsed() {
+  var update = !answerPending ? roomUpdate : null;
+  var started = update ? update.started : answerPending ? roomTaskStarted : null;
+  var value = '';
+  if (started !== null) {
+    var now = update?.finishedAt ?? performance.now();
+    var seconds = Math.max(0, Math.floor((now - started) / 1000));
+    var minutes = Math.floor(seconds / 60);
+    value = minutes + ':' + String(seconds % 60).padStart(2, '0') + ' elapsed';
+  }
+  if ($('roomElapsed').textContent !== value) $('roomElapsed').textContent = value;
+}
+setInterval(paintRoomElapsed, 1000);
+
 function setRoomReceipt(summary) {
   roomMessageReceipt = summary;
   paintStatus();
@@ -2301,20 +2397,82 @@ function showDetachedMessageNotice() {
   roomDetachedTimer = setTimeout(function () { roomDetachedNotice = ''; paintStatus(); }, 16000);
 }
 
+function syncRoomFollowups(data) {
+  if (typeof data.active === 'string') roomActiveQuestion = roomText(data.active, 240);
+  if (Array.isArray(data.queue)) {
+    roomQueuedRequests = data.queue.slice(0, 3).map(item => roomText(item, 180)).filter(Boolean);
+  }
+  if (Number.isInteger(data.position) || Array.isArray(data.queue)) {
+    var count = Number.isInteger(data.position) ? Math.max(0, Math.min(data.position, 3)) : roomQueuedRequests.length;
+    roomQueueNotice = count ? count + (count === 1 ? ' follow-up queued' : ' follow-ups queued') : '';
+    roomQueuedRequests = roomQueuedRequests.slice(0, count);
+  }
+  if (Number.isFinite(data.elapsed) && data.elapsed >= 0) {
+    var reported = performance.now() - data.elapsed * 1000;
+    roomTaskStarted = roomTaskStarted === null ? reported : Math.min(roomTaskStarted, reported);
+  }
+}
+
 function receiveRoomFollowup(message) {
-  if (!message || !['queued','full','working','started'].includes(message.status)) return;
+  if (!message || !['queued','full','working','started','notice'].includes(message.status)) return;
   if (message.status === 'started') {
     // The next turn can start before WebKit paints the last result. Keep its
     // live DOM, including preview loads and checklist state, until replacement.
     keepFollowupAnswer = !$('artifactView').hidden || !!$('wReply').textContent;
-    beginQuestion('', true);
+    beginQuestion(roomText(message.active, 240), true);
+    roomTaskStarted = performance.now();
     setRoomActivity('Follow-up accepted');
     showWorkingRoom();
   }
-  var count = Number.isInteger(message.position) ? Math.max(0, Math.min(message.position,3)) : 0;
-  roomLocalNotice = message.status === 'full' ? 'Follow-up queue full. Try again when one finishes.' : '';
-  roomQueueNotice = count ? count + (count === 1 ? ' follow-up queued' : ' follow-ups queued') : '';
+  syncRoomFollowups(message);
+  clearTimeout(roomLocalNoticeTimer);
+  roomLocalNotice = message.status === 'full' ? 'Follow-up queue full. Try again when one finishes.' :
+    message.status === 'notice' && !document.body.classList.contains('privacy') ? roomText(message.summary, 180) : '';
+  if (roomLocalNotice) {
+    roomLocalNoticeTimer = setTimeout(function () { roomLocalNotice = ''; paintStatus(); }, 6000);
+  }
+  if (answerPending && ['queued','full','working','notice'].includes(message.status) && !$('veil').classList.contains('show')) showWorkingRoom();
   paintStatus();
+}
+
+var ROOM_UPDATE_LABELS = {
+  preparing:'Preparing update', editing:'Editing Monday', testing:'Running checks', restarting:'Restarting Monday',
+  checking:'Checking the new version', rollback:'Restoring the previous version', success:'Update complete', error:'Update failed'
+};
+
+function receiveRoomUpdate(data) {
+  if (!data || !Object.hasOwn(ROOM_UPDATE_LABELS, data.phase)) return;
+  var id = typeof data.id === 'string' && /^[a-f0-9]{32}$/i.test(data.id) ? data.id : '';
+  if ((id && id === dismissedRoomUpdateId) || browsingSaved) return;
+  if (data.phase === 'error' && answerPending && !roomUpdate) {
+    receiveRoomFollowup({status:'notice', summary:roomText(data.summary, 180) || 'Update could not start.'});
+    return;
+  }
+  var now = performance.now();
+  var running = data.phase !== 'success' && data.phase !== 'error';
+  var started = Number.isFinite(data.elapsed) && data.elapsed >= 0 ? now - data.elapsed * 1000 : now;
+  if (running && roomUpdate?.id === id && roomUpdate.running) started = Math.min(roomUpdate.started, started);
+  finishRoomWait();
+  if (running && composing) closeComposer();
+  roomUpdate = { id, phase:data.phase, running, started, finishedAt:running ? null : now,
+    label:ROOM_UPDATE_LABELS[data.phase], title:roomText(data.title, 120) || 'Monday update', summary:roomText(data.summary, 240) };
+  clearTimeout(hideTimer);
+  hideDeadline = 0;
+  if (!$('veil').classList.contains('show')) showWorkingRoom();
+  paintStatus();
+  if (!running) setMonday(turnState);
+}
+
+function reloadNativeRoom(id) {
+  if (typeof id !== 'string' || !/^[a-f0-9]{16,64}$/i.test(id) || !nativeRoomToken()) return;
+  // The next authenticated hello identifies the new document. Store the reload
+  // marker first so a repeated event after reconnect cannot restart it again.
+  var key = 'samuel-hq-room-reload-' + id.toLowerCase();
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    location.reload();
+  } catch (error) {}
 }
 
 function showRoomReply(text, isLead = false) {
@@ -2706,11 +2864,19 @@ function connectMonday() {
     if (composing) $('askNotice').textContent = '';
     var token = nativeRoomToken();
     canResume = !!token && ignoreSceneResult;
-    sendMonday(token ? {type:'hello',roomToken:token} : {type:'hello'});
+    if (token && !nativeRoomPageId) nativeRoomPageId = crypto.randomUUID();
+    sendMonday(token ? {type:'hello',roomToken:token,roomPageId:nativeRoomPageId} : {type:'hello'});
   };
   ws.onmessage = function (ev) {
+    if (socket !== ws) return;
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (!m || typeof m.type !== 'string') return;
+    if (m.type === 'room_reload') { reloadNativeRoom(m.id); return; }
+    if (m.type === 'panel' && m.name === 'room_update') {
+      if (nativeRoomToken()) receiveRoomUpdate(m.data);
+      return;
+    }
     // Only the new socket's handshake may reopen work after a reload.
     var resume = canResume && m.type === 'room_resume';
     if (!['state','mic'].includes(m.type)) canResume = false;
@@ -2719,7 +2885,8 @@ function connectMonday() {
           Date.now() < suppressVeilUntil || composing || browsingSaved || document.body.classList.contains('privacy') ||
           !['preparing','connected','working','tool','answering'].includes(m.data?.phase)) return;
       ignoreSceneResult = false;
-      showCodexRoom({kind:'working',phase:m.data.phase,summary:m.data.summary});
+      syncRoomFollowups(m.data);
+      showCodexRoom({...m.data, kind:'working'});
       return;
     }
     if (m.type === 'panel' && m.name === 'codex_room' && m.data?.messageReceipt === true &&
@@ -2772,6 +2939,7 @@ function connectMonday() {
       var preserveReopen = m.source === 'dashboard' && awaitingDashboardDismiss && reopenedAfterClose;
       awaitingDashboardDismiss = reopenedAfterClose = false;
       if (preserveReopen) return;
+      if (roomUpdate?.id) dismissedRoomUpdateId = roomUpdate.id;
       ignoreSceneResult = true;
       hideWake();
     }
@@ -2781,6 +2949,7 @@ function connectMonday() {
   };
   ws.onclose = function () {
     clearTimeout(handshakeTimer);
+    if (socket !== ws) return;
     $('mModel').textContent = ''; $('mModel').hidden = true;
     micAvailable = null;
     ignoreSceneResult = true;
@@ -2789,7 +2958,7 @@ function connectMonday() {
       clearAnswer();
       $('askNotice').textContent = 'Monday is offline. Reconnecting…';
     }
-    else if (!browsingSaved) hideWake();
+    else if (!browsingSaved && !roomUpdate?.running) hideWake();
     turnState = 'idle'; paintStatus(); schedule();
   };
   ws.onerror = function () { try { ws.close(); } catch (e) {} };

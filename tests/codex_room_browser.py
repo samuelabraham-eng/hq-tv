@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 from pathlib import Path
+import re
 import time
 
 from playwright.sync_api import expect, sync_playwright
@@ -78,6 +79,10 @@ def check(browser, width, height, native, shots):
     def card(kind, **kwargs):
         event({'type': 'panel', 'name': 'codex_room', 'data': {'kind': kind, 'model': MODEL, **kwargs}})
 
+    def update(phase, **kwargs):
+        event({'type':'panel','name':'room_update', 'data':{
+            'id':'78'*16, 'phase':phase, 'title':'Monday voice update', **kwargs}})
+
     def shot(name):
         if not native or not shots:
             return
@@ -90,13 +95,23 @@ def check(browser, width, height, native, shots):
              requestId=request_id, expiresAt=expires if expires is not None else time.time()+120)
 
     expect(page.locator('#mText')).to_have_text('Checking microphone')
-    expected_hello = {'type': 'hello', 'roomToken': SYNTHETIC_TOKEN} if native else {'type': 'hello'}
+    hello = next(msg for msg in commands if msg['type'] == 'hello')
+    if native:
+        assert re.fullmatch(r'[0-9a-f-]{36}', hello['roomPageId'])
+        expected_hello = {'type':'hello', 'roomToken':SYNTHETIC_TOKEN, 'roomPageId':hello['roomPageId']}
+    else:
+        expected_hello = {'type':'hello'}
     assert any(msg == expected_hello for msg in commands)
-    resume = {'type':'room_resume', 'data':{'phase':'working','summary':'Codex received your request.'}}
+    resume = {'type':'room_resume', 'data':{'phase':'working','summary':'Codex received your request.',
+              'active':'Look into the studio lighting', 'queue':['Add a backup option.'], 'elapsed':42}}
     if not native:
         event(resume)
         card('answer', title='Unrequested result')
+        update('testing', summary='Must stay native.')
+        event({'type':'room_reload', 'id':'12'*16})
+        page.wait_for_timeout(180)
         expect(page.locator('#veil')).to_be_hidden()
+        assert len(sockets) == 1
     assert SYNTHETIC_TOKEN not in page.evaluate('JSON.stringify(localStorage) + document.body.innerText')
     event({'type': 'mic', 'ok': True})
     page.get_by_role('button', name='Ask Monday').click()
@@ -266,6 +281,14 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#roomActivityDetail')).to_have_text('Codex received your request.')
     expect(page.frame_locator('#roomPreview iframe').get_by_role('heading', name='Editing handoff')).to_be_visible()
     shot('queued-preview')
+    card('answer', title='Editing handoff',
+         preview={'kind':'html', 'name':'Visual answer', 'url':HTML_PREVIEW, 'presentation':'visual'})
+    expect(page.locator('#artifactView')).to_have_class(re.compile(r'\bwith-visual\b'))
+    expect(page.locator('#artifactTitle')).to_be_hidden()
+    expect(page.locator('#roomCaption')).to_be_hidden()
+    expect(preview_frame).to_have_attribute('title', 'Editing handoff')
+    expect(page.frame_locator('#roomPreview iframe').get_by_role('heading', name='Editing handoff')).to_be_visible()
+    assert preview_frame.evaluate("el => el.getBoundingClientRect().height >= innerHeight * .6 && el.hasAttribute('sandbox')")
     page.evaluate("document.body.classList.add('privacy')")
     expect(preview_frame).to_have_count(0)
     page.evaluate("document.body.classList.remove('privacy')")
@@ -340,6 +363,13 @@ def check(browser, width, height, native, shots):
     event(resume)
     expect(page.locator('#roomProgress')).to_have_text('Codex is working')
     expect(page.locator('#roomActivityDetail')).to_have_text('Codex received your request.')
+    expect(page.locator('#roomCurrentText')).to_have_text('Look into the studio lighting')
+    expect(page.locator('#roomQueueList li')).to_have_text(['Add a backup option.'])
+    expect(page.locator('#roomElapsed')).to_have_text(re.compile(r'0:4[2-9] elapsed'))
+    update('error', summary='Finish the active request before updating.')
+    expect(page.locator('#roomLocalNotice')).to_have_text('Finish the active request before updating.')
+    expect(page.locator('#roomProgress')).to_have_text('Codex is working')
+    expect(page.locator('#roomQueueList li')).to_have_count(1)
     card('answer', title='Active turn complete', summary='The live answer survived the reload.')
     expect(page.get_by_role('heading', name='Active turn complete')).to_be_visible()
     event({'type':'dismiss'})
@@ -420,6 +450,37 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#mText')).to_have_text('Microphone off')
     expect(page.locator('#veil')).to_be_hidden()
     expect(page.locator('#artifactTitle')).to_be_empty()
+    page.locator('#privBtn').click()
+    update('testing', summary='Checking sample answers and follow-ups.', elapsed=76)
+    expect(page.locator('#roomProgress')).to_have_text('Running checks')
+    expect(page.locator('#roomCurrentText')).to_have_text('Monday voice update')
+    expect(page.locator('#roomElapsed')).to_have_text(re.compile(r'1:1[6-9] elapsed'))
+    shot('update-testing')
+    update('restarting', summary='Restarting the local Monday service.', elapsed=78)
+    expect(page.locator('#roomProgress')).to_have_text('Restarting Monday')
+    reconnect_page_id = [m for m in commands if m['type'] == 'hello'][-1]['roomPageId']
+    closed_socket = sockets[-1]
+    closed_socket.close()
+    expect(page.locator('#roomProgress')).to_have_text('Reconnecting to Monday')
+    page.wait_for_function("ws?.readyState === 1", timeout=9000)
+    assert sockets[-1] is not closed_socket
+    assert [m for m in commands if m['type'] == 'hello'][-1]['roomPageId'] == reconnect_page_id
+    update('checking', summary='Back online. Checking the native room.', elapsed=85)
+    expect(page.locator('#roomProgress')).to_have_text('Checking the new version')
+    reload_event = {'type':'room_reload', 'id':'12'*16}
+    with page.expect_navigation():
+        event(reload_event)
+    page.wait_for_function("ws?.readyState === 1")
+    assert [m for m in commands if m['type'] == 'hello'][-1]['roomPageId'] != reconnect_page_id
+    reloaded_socket = sockets[-1]
+    event(reload_event)
+    update('success', summary='The updated Monday room is online.', elapsed=92)
+    expect(page.locator('#roomProgress')).to_have_text('Update complete')
+    expect(page.locator('#roomElapsed')).to_have_text('1:32 elapsed')
+    page.wait_for_timeout(250)
+    assert sockets[-1] is reloaded_socket
+    shot('update-complete')
+    assert 'Monday voice update' not in page.evaluate('JSON.stringify(localStorage) + JSON.stringify(sessionStorage)')
     assert not errors, errors
     context.close()
 
