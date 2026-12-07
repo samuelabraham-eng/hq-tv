@@ -82,8 +82,8 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#wState')).to_have_text('thinking')
     assert any(m.get('utterance') == 'Hey Monday, Which models can I use?' for m in commands)
     card('working', title='checking the room models', summary='Reading the models available to this conversation.')
-    expect(page.locator('#wState')).to_have_text('working')
-    expect(page.locator('#artifactKind')).to_contain_text(MODEL)
+    expect(page.locator('#sceneWait')).to_be_visible()
+    expect(page.get_by_text('checking the room models')).to_have_count(0)
     shot('working')
     card('catalog', title='available models', summary='Models reported for this room.',
          rows=[{'label': f'Model {i}', 'detail': f'Sample model {i}'} for i in range(1, 16)])
@@ -105,7 +105,9 @@ def check(browser, width, height, native, shots):
                         {'label': 'Check the shot list', 'detail': 'Confirm the first setup.'},
                         {'label': 'Pack the tripod', 'detail': 'Bring the quick-release plate.'}]})
     expect(page.locator('#artifactTitle')).to_have_text('prepare for the shoot')
-    expect(page.locator('#roomTools')).to_have_text('Tools this turn · Sample calendar · Project notes')
+    expect(page.locator('#roomTools')).to_be_hidden()
+    page.locator('#roomSources summary').click()
+    expect(page.locator('#roomTools')).to_have_text('Sample calendar · Project notes')
     page.get_by_role('checkbox').first.check()
     expect(page.locator('#artifactCount')).to_have_text('1 of 3 done')
     event({'type': 'state', 'value': 'listening'})

@@ -1,0 +1,140 @@
+"""Exercise the voice scene protocol in an isolated WebKit board using source-shaped fixtures."""
+import argparse
+import json
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from answers_browser import BASE, PURCHASES, ROOT
+
+
+def check(browser, width, height, shots, reduced=False):
+    context = browser.new_context(viewport={"width": width, "height": height},
+                                  reduced_motion="reduce" if reduced else "no-preference")
+    context.route("**/*", lambda r: r.abort())
+    context.route(BASE, lambda r: r.fulfill(path=ROOT / "TV14-board.html", content_type="text/html"))
+    context.route(BASE + "*.js", lambda r: r.fulfill(path=ROOT / r.request.url.split("/")[-1],
+                                                     content_type="text/javascript"))
+    context.route(BASE + "api/board", lambda r: r.fulfill(json={"updates": []}))
+    context.route(BASE + "api/alarm", lambda r: r.fulfill(json={"enabled": False}))
+    context.route(BASE + "api/217pm-bookings", lambda r: r.fulfill(json={"state": "unavailable"}))
+    commands = []
+    context.route_web_socket("**/ws", lambda s: s.on_message(lambda m: commands.append(json.loads(m))))
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(BASE)
+    page.wait_for_function("ws?.readyState === 1")
+
+    def frame(message):
+        # Dispatch the exact desktop socket message, time the DOM change and first
+        # post-render callback separately. No connector latency is simulated here.
+        return page.evaluate("""async message => {
+          const start = performance.now();
+          ws.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(message)}));
+          const updated = performance.now();
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return {domMs:Math.round(updated-start),frameMs:Math.round(performance.now()-start)};
+        }""", message)
+
+    def panel(name, data):
+        return frame({"type": "panel", "name": name, "data": data})
+
+    def shot(name):
+        if shots and not reduced:
+            page.wait_for_function("getComputedStyle(document.querySelector('#veil')).opacity === '1'")
+            shots.mkdir(exist_ok=True, parents=True)
+            page.screenshot(path=str(shots / f"{name}-{width}.png"))
+
+    def enter():
+        return panel("room_scene", {"scene": "finances", "view": "overview", "phase": "enter"})
+
+    frame({"type": "mic", "ok": True})
+    clock = page.locator(".clock").element_handle()
+    entered = enter()
+    frame({"type": "transcript", "text": "Hey Monday, show my finances"})
+    frame({"type": "state", "value": "thinking"})
+    expect(page.locator("#sceneWait")).to_be_visible()
+    expect(page.locator("#askBox")).to_be_hidden()
+    assert page.locator("#sceneWait .scene-signal i").first.evaluate(
+        "el=>getComputedStyle(el,'::before').animationName") == ("none" if reduced else "room-breathe")
+    page.wait_for_timeout(275)
+    shot("finance-wait")
+    data = {**PURCHASES, "view": "overview", "connectionState": "connected",
+            "accountsAsOf": "2026-12-06", "accounts": [
+                {"label":"Sample checking","type":"Checking",
+                 "balance":{"amount":1200.75,"currency":"USD","asOf":"2026-12-05"}},
+                {"label":"Sample rewards","type":"Credit card"}],
+            "rows": [*PURCHASES["rows"],
+                     {"date":"2026-12-03","merchant":"Sample market","amount":12.07,"currency":"USD"}]}
+    ready = panel("purchases", data)
+    expect(page.locator("#sceneWait")).to_be_hidden()
+    expect(page.locator("button[data-finance-section=overview]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#purchaseList li:visible")).to_have_count(3)
+    expect(page.locator("#financeAccountsLink")).to_have_text("2 linked accounts  →")
+    assert clock.evaluate("el => el === document.querySelector('.clock') && el.getBoundingClientRect().height > 0")
+    assert page.locator("#answerBody").evaluate("el => getComputedStyle(el).outlineStyle === 'none'")
+    expect(page.locator("#purchaseTotal")).to_contain_text("4 purchases returned")
+    shot("finance-overview")
+    page.get_by_role("button", name="Activity", exact=True).click()
+    expect(page.locator("#purchaseList li:visible")).to_have_count(4)
+    page.get_by_role("button", name="Sort by amount").click()
+    expect(page.locator(".purchase-merchant").first).to_have_text("Sample grocery")
+    shot("finance-activity")
+    panel("scene_section", {"section": "accounts"})
+    expect(page.locator("#accountList li")).to_have_count(2)
+    expect(page.locator("#purchaseList")).to_be_hidden()
+    expect(page.get_by_text("Reported balance · Dec 5, 2026")).to_be_visible()
+    shot("finance-accounts")
+    page.get_by_role("button", name="Privacy", exact=True).click()
+    expect(page.locator("#accountList")).to_be_hidden()
+    expect(page.locator(".purchase-private")).to_be_visible()
+    assert "Sample checking" not in page.locator("body").inner_text()
+    assert "Sample checking" not in page.evaluate("JSON.stringify(localStorage)")
+    page.get_by_role("button", name="Privacy", exact=True).click()
+    entered_again = enter()
+    page.get_by_role("button", name="Dashboard", exact=False).click()
+    expect(page.locator("#veil")).to_be_hidden()
+    assert any(msg == {"type":"cancel"} for msg in commands)
+    page.wait_for_timeout(1600)
+    panel("purchases", data)
+    expect(page.locator("#veil")).to_be_hidden()
+    enter()
+    panel("purchases", {"source":"Finances","view":"overview","state":"connection_required",
+                        "connectionState":"no_linked_accounts","accounts":[],"rows":[],
+                        "message":"Finances returned no linked accounts for this view."})
+    expect(page.locator("#financeContext")).to_have_text("No linked accounts")
+    expect(page.locator("#purchaseTotal")).to_be_empty()
+    expect(page.get_by_role("button", name="Refresh finances")).to_be_visible()
+    shot("finance-disconnected")
+    frame({"type":"dismiss"})
+    panel("room_scene", {"scene":"answer","phase":"enter"})
+    panel("codex_room", {"kind":"working","summary":"Internal diagnostic detail","tools":["example.tool"]})
+    expect(page.locator("#sceneWait")).to_be_visible()
+    assert "diagnostic" not in page.locator("body").inner_text()
+    panel("codex_room", {"kind":"answer","card":{"kind":"checklist","title":"prepare for the shoot",
+          "summary":"Three things to do before you leave.","rows":[
+              {"label":"Charge both batteries","detail":"Leave one in the camera and one in the bag."},
+              {"label":"Check the memory cards","detail":"Pack a clean card and a spare."},
+              {"label":"Pack the tripod","detail":"Bring the quick-release plate."}]}})
+    expect(page.locator("#sceneWait")).to_be_hidden()
+    panel("codex_room", {"kind":"working","summary":"Late progress"})
+    expect(page.locator("#sceneWait")).to_be_hidden()
+    page.get_by_role("checkbox").first.check()
+    shot("room-checklist")
+    assert not errors, errors
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print(json.dumps({"width":width,"reduced":reduced,"recognition":entered,"retry":entered_again,"result":ready}), flush=True)
+    context.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shots", type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.webkit.launch()
+        for size in ((1920,1080),(1280,720),(390,844)):
+            check(browser, *size, args.shots)
+        check(browser, 1280, 720, None, reduced=True)
+        browser.close()

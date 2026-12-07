@@ -27,6 +27,8 @@ function resetCodexRoom() {
   $('roomPages').hidden = true;
   $('roomPageLabel').textContent = '';
   $('roomTools').textContent = '';
+  $('roomSources').open = false;
+  $('roomSources').hidden = true;
   clearRoomPreview();
   $('roomDecision').hidden = true;
   $('roomDecisionActions').hidden = true;
@@ -190,7 +192,8 @@ $('roomPrevious').addEventListener('click',() => moveRoomPage('previous'));
 
 function paintRoomDetails(details, label) {
   $('artifactKind').textContent = ['Codex',details.model,label].filter(Boolean).join(' · ');
-  $('roomTools').textContent = details.tools.length ? 'Tools this turn · '+details.tools.join(' · ') : '';
+  $('roomSources').hidden = !details.tools.length;
+  $('roomTools').textContent = details.tools.join(' · ');
   displayRoomPreview(details.preview);
 }
 
@@ -200,13 +203,23 @@ function showCodexRoom(data) {
   if (!data || !Object.hasOwn(states,data.kind)) return;
   if (data.kind === 'approval' && roomRequest && roomRequest.id === data.requestId) return;
   browsingSaved = false;
-
   const model = roomText(data.model, 120);
   if (model) {
     $('mModel').textContent = model;
     $('mModel').title = 'Last reported Codex room model';
     $('mModel').hidden = false;
   }
+  if (data.kind === 'working') {
+    if (roomPhase === 'ready') return;
+    if (roomRequest) {
+      endRoomRequest();
+      $('roomDecision').hidden = true;
+      $('roomDecisionActions').hidden = true;
+    }
+    if (roomPhase !== 'waiting') enterRoomScene({scene:'answer',phase:'enter'});
+    return;
+  }
+  finishRoomWait();
   if (document.body.classList.contains('privacy')) { artifactSurface(); return; }
 
   // A room answer is transient, even when it has checklist or comparison formatting.
@@ -232,7 +245,7 @@ function showCodexRoom(data) {
     } else { drawRoomRows(rows); }
     paintRoomDetails(details,states[data.kind]);
   }
+  roomPhase = data.kind === 'approval' ? 'approval' : 'ready';
   if (data.kind === 'approval') showRoomDecision(data);
-  else if (data.kind === 'working') $('wState').textContent = 'working';
   else $('wState').textContent = data.kind === 'error' ? 'needs attention' : 'on screen';
 }

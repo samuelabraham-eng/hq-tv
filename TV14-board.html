@@ -435,6 +435,143 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 }
 @media (max-width:560px){ .grid{grid-template-columns:1fr} .t.w2{grid-column:span 1} .sysgrid{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ #dawn{transition:none} .t.gold .mid,.t.gold .sub{animation:none} }
+
+/* The clock stays mounted. The same dashboard deck holds home and the active view. */
+:root{--scene-ease:cubic-bezier(.23,1,.32,1)}
+.board-deck{position:relative;display:flex;flex:1 1 auto;min-height:0;flex-direction:column;gap:var(--gap)}
+.board-deck>.grid,.board-deck>.wb{transition:opacity 160ms var(--scene-ease),transform 220ms var(--scene-ease)}
+.in-scene .board-deck>.grid,.in-scene .board-deck>.wb{opacity:0;transform:translateY(8px);pointer-events:none}
+.in-scene .alarm,.in-scene #monday,.in-scene .brand .stamp{display:none}
+.in-scene .top{align-items:center;border-bottom:var(--border);padding-bottom:clamp(14px,2.3vh,28px)}
+.scene-controls{display:flex;justify-content:flex-end;gap:12px;align-items:center}
+.scene-controls[hidden],.scene-wait[hidden],.finance-tabs[hidden],.finance-ledger[hidden],
+.account-list[hidden],.purchase-list[hidden],.room-source-details[hidden],.wake button[hidden]{display:none}
+.scene-controls button,.finance-tabs button,.wake #financeSort{border:0;background:transparent;color:var(--dim);
+  font:inherit;cursor:pointer;min-height:44px;padding:0 12px;font-weight:700}
+.scene-controls #sceneHome{border:var(--border);border-radius:30px;color:var(--bone);padding:0 22px}
+#sceneHome span{margin-right:6px;color:var(--accent)}
+.scene-controls button:focus-visible,.finance-tabs button:focus-visible,.room-source-details summary:focus-visible{
+  outline:2px solid var(--accent);outline-offset:3px}
+.scene-controls [aria-pressed=true]{color:var(--accent)}
+.board-deck>.veil{position:absolute;inset:0;background:var(--ground);padding:0;display:block;z-index:1;
+ transition:opacity 200ms var(--scene-ease),transform 220ms var(--scene-ease);transform:translateY(8px)}
+.board-deck>.veil.show{transform:translateY(0)}
+.board-deck .wake{width:100%;height:100%;min-height:0;background:transparent;border:0;padding:0;
+ gap:0;max-width:none}
+.board-deck .whead{display:none}
+.board-deck .answer-body{display:block;padding:clamp(20px,4.5vh,60px) clamp(0px,1.2vw,30px) 16px;
+ scroll-padding:10px;scrollbar-gutter:stable}
+.board-deck .answer-body[data-voice-focus]:focus{outline:none}
+.board-deck .wake .foot{min-height:44px;padding:4px 0 0;font-size:clamp(12px,1vw,17px);gap:10px}
+.board-deck .wake .foot button{border:0;min-height:40px}
+.board-deck .wake .foot span{flex:1}
+.in-scene #board{height:100vh;height:100dvh;min-height:0}
+.scene-wait{display:block}
+.scene-wait h2,.board-deck .artifact-title,.board-deck .purchase-title{font-size:clamp(40px,4.8vw,94px);
+ line-height:1.02;letter-spacing:-.061em;text-wrap:balance;font-weight:800}
+.scene-overline,.board-deck .purchase-kicker,.board-deck .artifact-kicker{
+ font-size:clamp(12px,.92vw,18px);font-weight:700;line-height:1.3;letter-spacing:.13em;
+ text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.scene-overline:empty,.finance-context:empty,.finance-empty:empty{display:none}
+ .scene-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.scene-wait .finance-heading{display:block}
+.scene-framework{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,6vw,120px);
+ margin-top:clamp(24px,5.4vh,72px);border-top:var(--border);padding-top:clamp(22px,3.8vh,56px)}
+.scene-outline h3{font-size:clamp(24px,2vw,40px);letter-spacing:-.035em;color:var(--dim);font-weight:700}
+.scene-outline .scene-overline{color:var(--dim);display:block}
+.scene-card-shapes{position:relative;width:clamp(100px,11vw,220px);aspect-ratio:1.75;margin:32px 0 0 12px}
+.scene-card-shapes i{position:absolute;inset:0;background:var(--ground);border:1px solid var(--line);border-radius:10px}
+.scene-card-shapes i:first-child{transform:translate(8%,-13%) rotate(3deg)}
+.scene-card-shapes i:last-child{transform:rotate(-3deg)}
+.scene-card-shapes i:last-child::after{content:"";position:absolute;top:26%;left:0;right:0;border-top:1px solid var(--line)}
+.scene-signal{margin-top:15px}
+.scene-signal i{display:block;position:relative;height:clamp(34px,5.2vh,64px);border-top:var(--border);overflow:hidden}
+.scene-signal i::before{content:"";width:clamp(40px,6vw,100px);height:2px;display:block;background:var(--accent);
+ opacity:.3;animation:room-breathe 2.6s ease-in-out infinite alternate}
+.scene-signal i:nth-child(2)::before{animation-delay:-.8s;width:clamp(56px,8vw,145px)}
+.scene-signal i:nth-child(3)::before{animation-delay:-1.5s;width:clamp(34px,4vw,80px)}
+@keyframes room-breathe{from{opacity:.13;transform:translateX(0)}to{opacity:.65;transform:translateX(35%)}}
+body[data-scene=answer] .scene-outline:first-child,body[data-scene=answer] .scene-outline h3{display:none}
+body[data-scene=answer] .scene-framework{display:block}
+body[data-scene=answer] .scene-signal{max-width:min(78ch,90%)}
+.wake:has(.scene-wait:not([hidden])) :is(.heard,.reply){display:none}
+.board-deck .purchase-view{padding:0}
+.finance-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 20px}
+.finance-heading .purchase-kicker{width:100%}
+.finance-tabs{display:flex;align-items:center;gap:clamp(4px,.7vw,14px)}
+.wake .finance-tabs button{padding:0 9px;border:0;border-bottom:2px solid transparent;
+ font-size:clamp(15px,1.15vw,22px);color:var(--dim)}
+.wake .finance-tabs button[aria-pressed=true]{color:var(--bone);border-color:var(--accent)}
+.finance-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,6vw,120px);
+ margin-top:clamp(24px,5.4vh,72px);border-top:var(--border);padding-top:clamp(22px,3.8vh,56px)}
+.finance-summary{min-width:0}
+.finance-summary .purchase-total{display:block;text-align:left;margin:0;color:var(--bone);line-height:1.02;
+ letter-spacing:-.065em;font-size:clamp(46px,5.4vw,104px);font-weight:700}
+.finance-summary .purchase-total small{display:block;font-size:clamp(14px,1.15vw,23px);letter-spacing:0;
+ color:var(--dim);margin-top:.65em}
+.finance-summary .finance-context{font-size:clamp(28px,2.9vw,57px);font-weight:700;line-height:1.12;
+ letter-spacing:-.044em;overflow-wrap:anywhere}
+.finance-summary .purchase-message,.board-deck .purchase-view.has-rows .purchase-message{
+ margin-top:1.1em;max-width:38ch;color:var(--bone);font-size:clamp(17px,1.32vw,26px);line-height:1.5}
+.finance-summary .purchase-source,.finance-summary #financeRevoke{color:var(--dim);
+ font-size:clamp(13px,1.02vw,20px);line-height:1.4;margin-top:12px}
+.finance-summary #financeRevoke{display:block;padding:0;text-decoration:underline}
+.finance-summary #financeRevoke[hidden]{display:none}
+.finance-summary #financeRefresh{margin-top:18px}
+.finance-summary :is(#financeReview,#financeRefresh){min-height:44px;color:var(--accent);padding:0 18px;border:1px solid var(--accent);border-radius:24px}
+.finance-ledger{align-self:start;min-width:0}
+.finance-ledger header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.finance-ledger h3{font-size:clamp(24px,2vw,40px);letter-spacing:-.035em;line-height:1.1}
+.wake #financeSort{font-size:clamp(12px,.96vw,18px);font-weight:500;padding:0;color:var(--accent)}
+.finance-ledger .purchase-row,.finance-ledger .purchase-row.no-bars{display:grid;
+ grid-template-columns:4em minmax(0,1fr) minmax(48px,17%) auto;gap:clamp(8px,1vw,22px);
+ padding:clamp(12px,1.7vh,24px) 0;font-size:clamp(16px,1.32vw,27px)}
+.finance-ledger .purchase-row.no-bars{grid-template-columns:4em minmax(0,1fr) auto}
+.finance-ledger .purchase-merchant{line-height:1.3}
+.finance-empty{font-size:clamp(16px,1.23vw,24px);line-height:1.45;color:var(--dim);padding:1.1em 0;border-top:var(--border)}
+.account-list{list-style:none}
+.account-list li{display:flex;gap:18px;justify-content:space-between;align-items:baseline;padding:1em 0;
+ border-top:var(--border);font-size:clamp(17px,1.5vw,28px);overflow-wrap:anywhere}
+.account-list li span{color:var(--dim);font-size:.85em}
+.board-deck .artifact-title{max-width:25ch}
+.board-deck .artifact-summary{font-size:clamp(18px,1.55vw,32px);max-width:65ch}
+.board-deck .artifact-item{font-size:clamp(18px,1.52vw,30px)}
+.board-deck .artifact-rows{margin-top:clamp(18px,3vh,38px)}
+.room-source-details{margin-top:clamp(14px,2vh,26px);color:var(--dim);font-size:clamp(14px,1.12vw,21px)}
+.room-source-details summary{width:fit-content;cursor:pointer;padding:8px 0}
+.room-source-details .room-provenance{margin:0 0 6px}
+body.privacy .finance-layout,body.privacy .finance-tabs,body.privacy .finance-heading .purchase-kicker,
+body.privacy .scene-wait{display:none}
+body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
+.account-identity,.account-snapshot{min-width:0}.account-snapshot{text-align:right}
+.account-list li :is(strong,span){display:block}.account-list li span{margin-top:4px;font-size:.73em}
+.wake .account-shortcut{display:block;color:var(--accent);border:0;border-top:var(--border);
+ padding:10px 0;margin-top:20px;font-size:clamp(15px,1.15vw,22px)}
+.purchase-view[data-section=overview] .purchase-row:nth-child(n+4){display:none}
+@media(max-width:1100px){
+ .in-scene .top{display:flex;justify-content:space-between;gap:16px}
+ .in-scene .clockwrap{flex:1}.in-scene .brand{display:none}
+ .in-scene .board-deck>.grid,.in-scene .board-deck>.wb{position:absolute;inset:0;overflow:hidden}
+ .scene-controls{gap:3px}.scene-controls button{font-size:14px}
+}
+@media(max-width:760px){
+ .in-scene #board{padding:16px;gap:6px}.board-deck .answer-body{padding:22px 2px 12px}
+ .purchase-view:is([data-section=activity],[data-section=accounts]) .finance-ledger{order:-1}
+ .finance-layout{grid-template-columns:1fr;gap:26px;margin-top:14px;padding-top:18px}
+ .finance-heading{display:block}.finance-tabs{margin-top:12px}
+ .finance-heading .purchase-kicker{margin-bottom:8px}
+ .finance-ledger .purchase-track{display:none}
+ .finance-ledger .purchase-row,.finance-ledger .purchase-row.no-bars{grid-template-columns:3.4em minmax(0,1fr) auto}
+ .finance-summary .purchase-total{font-size:43px}
+ .finance-summary .purchase-total small{margin-top:4px}
+ .finance-summary .purchase-message{margin-top:10px}
+ .scene-controls #sceneHome{padding:0 13px}
+ .scene-framework{grid-template-columns:1fr;gap:30px;margin-top:14px;padding-top:18px}.scene-card-shapes{width:96px;margin-top:18px}.board-deck .wake .foot{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .board-deck>.veil,.board-deck>.grid,.board-deck>.wb{transition:none!important;transform:none!important}
+ .scene-signal i::before{animation:none}
+}
 </style>
 <body>
 
@@ -471,8 +608,13 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
       <div class="alarmtime" id="alarmTime">none set</div>
       <div class="alarmmeta" id="alarmMeta">say &ldquo;monday set alarm for 7 30&rdquo;</div>
     </div>
+    <nav class="scene-controls" aria-label="Room navigation" hidden>
+      <button type="button" id="scenePrivacy" aria-pressed="false">Privacy</button>
+      <button type="button" id="sceneHome"><span aria-hidden="true">←</span> Dashboard</button>
+    </nav>
   </section>
 
+  <div class="board-deck" id="boardDeck">
   <section class="grid">
 
     <section class="t w2" id="tBookings" aria-labelledby="bookingLabel">
@@ -567,6 +709,7 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
       <nav class="board-links" aria-label="HQ tools">
         <button class="board-link" type="button" data-workspace="systems">Systems &amp; projects</button>
         <button class="board-link" type="button" data-workspace="ideas">Idea Lab</button>
+        <button class="board-link" type="button" id="openFinances">Finances</button>
       </nav>
       <span id="workspaceNotice" role="status"></span>
     </div>
@@ -576,10 +719,8 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
     </div>
   </div>
 
-</main>
-
 <div class="veil" id="veil" aria-hidden="true" inert>
-  <div class="wake" id="wake" role="dialog" aria-modal="true" aria-label="monday">
+  <section class="wake" id="wake" aria-label="Monday workspace">
     <div class="whead">
       <div class="orbwrap"><span class="borb"></span><span class="wbrand">Monday</span><span class="bst" id="wState">listening</span></div>
       <button class="wx" id="wakeClose" type="button" aria-label="Close Monday">
@@ -587,18 +728,53 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
       </button>
     </div>
     <div class="answer-body" id="answerBody" tabindex="0" aria-label="Monday answer">
+      <section class="scene-wait" id="sceneWait" aria-live="polite" hidden>
+        <div class="finance-heading">
+          <p class="scene-overline" id="sceneWaitSource"></p><h2 id="sceneWaitTitle">Monday</h2>
+          <span class="scene-sr" id="sceneWaitCaption"></span>
+        </div>
+        <div class="scene-framework" aria-hidden="true">
+          <div class="scene-outline"><span class="scene-overline">accounts</span>
+            <div class="scene-card-shapes"><i></i><i></i></div></div>
+          <div class="scene-outline"><h3>recent activity</h3>
+            <div class="scene-signal"><i></i><i></i><i></i></div></div>
+        </div>
+      </section>
       <div class="heard dim" id="wHeard">go ahead</div>
       <div class="reply" id="wReply" aria-live="polite"></div>
       <section class="purchase-view" id="purchaseView" hidden aria-labelledby="purchaseTitle">
-        <div class="purchase-kicker" id="purchaseKicker"></div>
-        <div class="purchase-summary"><div><h2 class="purchase-title" id="purchaseTitle">recent card purchases</h2>
-          <p class="purchase-source" id="purchaseSource"></p></div><div class="purchase-total" id="purchaseTotal"></div></div>
-        <ul class="purchase-list" id="purchaseList"></ul><p class="purchase-message" id="purchaseMessage"></p>
+        <div class="finance-heading">
+          <div class="purchase-kicker" id="purchaseKicker"></div>
+          <h2 class="purchase-title" id="purchaseTitle">recent card purchases</h2>
+          <div class="finance-tabs" id="financeTabs" role="group" aria-label="Finance views" hidden>
+            <button type="button" data-finance-section="overview">Overview</button>
+            <button type="button" data-finance-section="activity">Activity</button>
+            <button type="button" data-finance-section="accounts">Accounts</button>
+          </div>
+        </div>
+        <div class="finance-layout">
+          <div class="finance-summary">
+            <p class="scene-overline" id="financeMetricLabel"></p>
+            <div class="purchase-total" id="purchaseTotal"></div>
+            <p class="finance-context" id="financeContext"></p>
+            <p class="purchase-message" id="purchaseMessage"></p>
+            <p class="purchase-source" id="purchaseSource"></p>
+            <button class="account-shortcut" id="financeAccountsLink" type="button" hidden></button>
+            <button type="button" id="financeReview" hidden>Review access</button>
+            <button type="button" id="financeRefresh" hidden>Refresh finances</button>
+            <button type="button" id="financeRevoke" hidden>Turn off room access</button>
+            <p id="financeNotice" role="status"></p>
+            <button type="button" id="cardImport" hidden>Import card CSV</button>
+          </div>
+          <section class="finance-ledger" id="financeLedger" aria-labelledby="financeLedgerTitle">
+            <header><h3 id="financeLedgerTitle">recent activity</h3>
+              <button type="button" id="financeSort" hidden>Sort by amount</button></header>
+            <ul class="purchase-list" id="purchaseList"></ul>
+            <ul class="account-list" id="accountList" hidden></ul>
+            <p id="financeEmpty" class="finance-empty"></p>
+          </section>
+        </div>
         <p class="purchase-private">Card details are hidden while privacy is on.</p>
-        <button type="button" id="financeReview" hidden>Review access</button>
-        <button type="button" id="financeRevoke" hidden>Turn off room access</button>
-        <p id="financeNotice" role="status"></p>
-        <button type="button" id="cardImport" hidden>Import card CSV</button>
       </section>
       <section class="artifact-view" id="artifactView" hidden aria-labelledby="artifactTitle">
         <div class="artifact-kicker"><span id="artifactKind"></span><span id="artifactCount"></span></div>
@@ -610,7 +786,8 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
           <span id="roomPageLabel" role="status"></span>
           <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
         </nav>
-        <p class="room-provenance" id="roomTools"></p>
+        <details class="room-source-details" id="roomSources" hidden><summary>Sources used</summary>
+          <p class="room-provenance" id="roomTools"></p></details>
         <div class="room-decision" id="roomDecision" hidden>
           <p id="roomDecisionStatus" role="status"></p>
           <div class="actions" id="roomDecisionActions" hidden>
@@ -629,8 +806,10 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
       </form>
     </div>
     <div class="foot"><span id="wakeHint">Say “close out” to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">mute 30 min</button></div>
-  </div>
+  </section>
 </div>
+  </div>
+</main>
 
 <dialog id="financeConsent" aria-labelledby="financeConsentTitle" aria-describedby="financeScope">
   <h2 id="financeConsentTitle">let Monday read Finances?</h2>
@@ -1594,6 +1773,7 @@ function sendMonday(message) {
 
 function clearAnswer() {
   if (typeof resetCodexRoom === 'function') resetCodexRoom();
+  clearFinanceView();
   $('wHeard').textContent = 'go ahead';
   $('wHeard').className = 'heard dim';
   $('wReply').textContent = '';
@@ -1617,6 +1797,12 @@ function clearAnswer() {
 }
 
 function displayWake() {
+  if (!document.body.classList.contains('in-scene')) document.body.classList.add('in-scene');
+  $('boardDeck').querySelector('.grid').inert = true;
+  $('boardDeck').querySelector('.wb').inert = true;
+  $('board').querySelector('.scene-controls').hidden = false;
+  $('scenePrivacy').setAttribute('aria-pressed', String(document.body.classList.contains('privacy')));
+  $('monday').inert = true;
   if (!$('veil').classList.contains('show')) returnFocus = document.activeElement;
   $('veil').inert = false;
   $('veil').setAttribute('aria-hidden', 'false');
@@ -1624,9 +1810,17 @@ function displayWake() {
 }
 
 function hideWake() {
+  document.body.classList.remove('in-scene');
+  delete document.body.dataset.scene;
+  $('boardDeck').querySelector('.grid').inert = false;
+  $('boardDeck').querySelector('.wb').inert = false;
+  $('board').querySelector('.scene-controls').hidden = true;
+  $('monday').inert = false;
+  $('sceneWait').hidden = true;
+  roomPhase = '';
   clearTimeout(hideTimer);
   stepContext = null;
-  if ($('veil').contains(document.activeElement)) {
+  if ($('veil').contains(document.activeElement) || document.activeElement === $('sceneHome') || document.activeElement === $('scenePrivacy')) {
     var target = returnFocus && returnFocus !== document.body ? returnFocus : $('mAsk');
     target.focus({preventScroll:true});
   }
@@ -1641,6 +1835,7 @@ function hideWake() {
 }
 
 function closeWake() {
+  ignoreSceneResult = true;
   suppressVeilUntil = Date.now() + 1500;
   hideWake();
   sendMonday({ type: 'cancel' });
@@ -1652,6 +1847,9 @@ function muteMonday(minutes) {
 }
 
 function openComposer() {
+  ignoreSceneResult = false;
+  finishRoomWait();
+  document.body.dataset.scene = 'compose';
   clearTimeout(hideTimer);
   clearAnswer();
   suppressVeilUntil = 0;
@@ -1680,10 +1878,26 @@ function sendQuestion(text) {
   $('askInput').value = '';
   $('wake').classList.remove('composing');
   beginQuestion(question);
+  var likelyFinance = /\b(?:finances|card purchases|card activity|financial overview|linked accounts)\b/i.test(question);
+  enterRoomScene({scene:likelyFinance ? 'finances' : 'answer',phase:'enter',
+    view:/purchases|card activity/i.test(question) ? 'purchases' : 'overview'});
   setMonday('thinking');
   $('answerBody').focus({preventScroll:true});
 }
 
+$('sceneHome').addEventListener('click', closeWake);
+function openFinanceScene(view) {
+  ignoreSceneResult = false; suppressVeilUntil = 0;
+  if (ws && ws.readyState === 1)
+    sendQuestion(view === 'overview' ? 'Show my finances' : 'Show my recent credit card purchases');
+  else showPurchases({source:'Finances', view:view, state:'unavailable', rows:[],
+    message:'Monday is offline. Reconnect to check Finances.'});
+}
+$('openFinances').addEventListener('click', function () { openFinanceScene('overview'); });
+$('scenePrivacy').addEventListener('click', function () {
+  $('privBtn').click();
+  this.setAttribute('aria-pressed', String(document.body.classList.contains('privacy')));
+});
 $('wakeClose').addEventListener('click', closeWake);
 $('wakeMute').addEventListener('click', function () { muteMonday(30); });
 $('mUnmute').addEventListener('click', function () { muteMonday(0); });
@@ -1696,10 +1910,11 @@ document.addEventListener('card-imported', function () {
   if (!$('purchaseView').hidden && !$('cardImport').hidden) sendQuestion('Show my imported card purchases');
 });
 document.addEventListener('keydown', function (e) {
+  if (e.key === 'Tab') delete $('answerBody').dataset.voiceFocus;
   if ($('veil').classList.contains('show') && !document.querySelector('dialog[open]')) {
     if (e.key === 'Escape') { e.preventDefault(); closeWake(); return; }
     if (e.key === 'Tab' && !$('wakeAlarm').classList.contains('show')) {
-      var targets = Array.from($('wake').querySelectorAll('button,input,[tabindex="0"]')).filter(function (el) {
+      var targets = Array.from($('board').querySelectorAll('.scene-controls button,#wake button,#wake input,#wake summary,#wake [tabindex="0"]')).filter(function (el) {
         return !el.disabled && el.getClientRects().length > 0;
       });
       var index = targets.indexOf(document.activeElement);
@@ -1738,6 +1953,7 @@ function setMonday(state) {
   paintStatus();
   if (composing || browsingSaved || Date.now() < suppressVeilUntil) return;
   if (typeof codexDecisionPending === 'function' && codexDecisionPending()) return;
+  if (roomPhase === 'waiting') return;
   var hasAnswer = !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
   if (state === 'idle' || state === 'down') {
     if (!$('veil').classList.contains('show')) return;
@@ -1757,7 +1973,7 @@ function setMonday(state) {
     ? 'Ask a follow-up, or say “close out”.' : 'Say “close out” to return to the board.';
   if (micAvailable !== true) $('wakeHint').textContent = 'Press Escape to return to the board.';
   if (typeof roomPageHint === 'function') roomPageHint(state);
-  displayWake();
+  if (hasAnswer || state === 'speaking') displayWake();
 }
 
 function expireAnswer() {
@@ -1777,13 +1993,154 @@ function expireAnswer() {
 function beginQuestion(text) {
   if (Date.now() < suppressVeilUntil) return;
   if (typeof keepCatalogForSpeech === 'function' && keepCatalogForSpeech(text)) return;
+  if (!$('purchaseView').hidden && /^(?:(?:hey )?monday[, ]+)?(?:show |open |go to |switch to )?(?:the |my )?(?:accounts|activity|overview)(?: (?:tab|view|section))?[.?!]?$/i.test(text.trim())) return;
   if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
   browsingSaved = false;
+  if (roomPhase === 'waiting') return;
+  roomPhase = '';
   stepContext = shownArtifact;
   clearAnswer();
   $('wHeard').textContent = text;
   $('wHeard').className = 'heard';
 }
+
+var roomPhase = '', ignoreSceneResult = false;
+var financeView = 'purchases', financeSection = 'overview', financeOrder = 'date';
+var financeCanSort = false, financeRowCount = 0, financeAccountCount = 0;
+var financeConnection = 'unknown', financeAccountDate = '';
+
+function enterRoomScene(data) {
+  if (!data || !['answer','finances'].includes(data.scene)) return;
+  var view = data.view === 'purchases' ? 'purchases' : 'overview';
+  if (roomPhase === 'waiting' && document.body.dataset.scene === data.scene &&
+      (data.scene !== 'finances' || financeView === view)) return;
+  clearTimeout(hideTimer);
+  stepContext = shownArtifact || stepContext;
+  clearAnswer();
+  if (data.scene === 'finances') financeView = view;
+  document.body.dataset.scene = data.scene;
+  roomPhase = 'waiting';
+  composing = false; browsingSaved = false;
+  $('askBox').hidden = true;
+  $('wake').classList.remove('composing');
+  $('sceneWaitTitle').textContent = data.scene === 'finances'
+    ? (view === 'overview' ? 'your finances' : 'recent card purchases') : 'Monday';
+  $('sceneWaitSource').textContent = data.scene === 'finances' ? 'Finances' : '';
+  $('sceneWaitCaption').textContent = data.scene === 'finances' ? 'Loading financial information' : 'Loading your answer';
+  $('sceneWait').hidden = false;
+  $('wState').textContent = 'thinking';
+  $('wakeHint').textContent = 'Say “close out” to return.';
+  displayWake();
+  if (document.activeElement !== $('sceneHome')) {
+    $('answerBody').dataset.voiceFocus = 'true';
+    $('answerBody').focus({preventScroll:true});
+  }
+}
+
+function finishRoomWait() {
+  roomPhase = '';
+  $('sceneWait').hidden = true;
+}
+
+function clearFinanceView() {
+  $('financeTabs').hidden = true;
+  $('financeRefresh').hidden = true;
+  $('financeAccountsLink').hidden = true;
+  $('accountList').replaceChildren();
+  $('financeMetricLabel').textContent = '';
+  $('financeContext').textContent = '';
+  $('financeEmpty').textContent = '';
+  $('financeSort').hidden = true;
+  financeCanSort = false;
+  financeRowCount = financeAccountCount = 0;
+  financeConnection = 'unknown'; financeAccountDate = '';
+}
+
+function configureFinanceView(data, rows, state) {
+  var connected = data.source === 'Finances';
+  financeView = data.view === 'overview' ? 'overview' : 'purchases';
+  financeSection = financeView === 'overview' ? 'overview' : 'activity';
+  financeOrder = 'date';
+  financeConnection = connected ? data.connectionState || 'unknown' : 'unknown';
+  financeAccountDate = connected ? purchaseDate(data.accountsAsOf, true) : '';
+  var accounts = connected && Array.isArray(data.accounts) ? data.accounts.filter(function (account) {
+    return account && typeof account.label === 'string' && account.label.trim();
+  }).slice(0,40) : [];
+  financeRowCount = rows.length; financeAccountCount = accounts.length;
+  financeCanSort = rows.length > 1 && rows.every(function (r) { return r.currency === rows[0].currency; });
+  var sameCurrency = rows.length > 0 && rows.every(function (r) { return r.currency === rows[0].currency; });
+  var totalAvailable = state === 'ready' && sameCurrency;
+  var labels = {approval_required:'Review access',sign_in_required:'Sign-in required',disconnected:'Disconnected',
+    connection_required:'Check connection',unavailable:'Data unavailable',empty:'No recent purchases',
+    partial:'Partial results',stale:'Older records'};
+  $('financeMetricLabel').textContent = totalAvailable ? 'Total of returned purchases' :
+    accounts.length ? 'Account coverage' : 'Source status';
+  $('financeContext').textContent = totalAvailable ? '' : accounts.length
+    ? accounts.length + (accounts.length === 1 ? ' account reported' : ' accounts reported')
+    : (financeConnection === 'no_linked_accounts' ? 'No linked accounts' :
+      labels[state] || (rows.length ? 'Multiple currencies' : 'Activity unavailable'));
+  if (financeView === 'overview') $('purchaseTitle').textContent = 'your finances';
+  var list = $('accountList'); list.replaceChildren();
+  accounts.forEach(function (account) {
+    var row = appendText(list,'li','','');
+    var identity = appendText(row,'div','account-identity','');
+    appendText(identity,'strong','',account.label.slice(0,140));
+    if (account.type && typeof account.type === 'string' && account.type !== account.label)
+      appendText(identity,'span','',account.type.slice(0,80));
+    var b = account.balance;
+    if (b && Number.isFinite(b.amount) && /^[A-Z]{3}$/.test(b.currency) && typeof b.asOf === 'string' &&
+        purchaseDate(b.asOf,true)) {
+      var snapshot = appendText(row,'div','account-snapshot','');
+      appendText(snapshot,'strong','',moneyText(b.amount,b.currency));
+      appendText(snapshot,'span','','Reported balance · ' + purchaseDate(b.asOf,true));
+    }
+  });
+  $('financeRefresh').hidden = !connected || state === 'approval_required' || Boolean(rows.length || accounts.length);
+  $('financeTabs').hidden = !connected || !(accounts.length || rows.length);
+  $('financeLedger').hidden = !(accounts.length || rows.length);
+  selectFinanceSection(financeSection);
+}
+
+function selectFinanceSection(section) {
+  if (!['accounts','overview','activity'].includes(section)) return;
+  financeSection = section;
+  var showAccounts = section === 'accounts' || (section === 'overview' && !financeRowCount);
+  $('purchaseView').dataset.section = section;
+  var shortcut = $('financeAccountsLink');
+  shortcut.hidden = section !== 'overview' || !financeAccountCount;
+  shortcut.textContent = financeAccountCount + (financeAccountCount === 1 ? ' linked account' : ' linked accounts') + '  →';
+  $('accountList').hidden = !showAccounts;
+  $('purchaseList').hidden = showAccounts;
+  $('financeLedgerTitle').textContent = showAccounts ? 'linked accounts' : 'recent activity';
+  $('financeSort').hidden = showAccounts || !financeCanSort;
+  $('financeSort').textContent = financeOrder === 'date' ? 'Sort by amount' : 'Sort by date';
+  $('financeEmpty').textContent = showAccounts ? (financeAccountCount ?
+    (financeAccountDate ? 'Accounts as of ' + financeAccountDate : '') :
+    financeConnection === 'no_linked_accounts' ? 'Finances returned no linked accounts.' : 'Account details are unavailable.')
+    : financeRowCount ? '' : 'No purchase rows were returned.';
+  $('financeTabs').querySelectorAll('button').forEach(function (button) {
+    button.setAttribute('aria-pressed', String(button.dataset.financeSection === section));
+  });
+}
+
+$('financeRefresh').addEventListener('click', function () {
+  if (!document.body.classList.contains('privacy')) openFinanceScene(financeView);
+});
+$('financeAccountsLink').addEventListener('click', function () { selectFinanceSection('accounts'); });
+$('financeTabs').addEventListener('click', function (event) {
+  var button = event.target.closest('button[data-finance-section]');
+  if (button) selectFinanceSection(button.dataset.financeSection);
+});
+$('financeSort').addEventListener('click', function () {
+  if (!financeCanSort) return;
+  financeOrder = financeOrder === 'date' ? 'amount' : 'date';
+  var list = $('purchaseList');
+  Array.from(list.children).sort(function (a,b) {
+    return financeOrder === 'amount' ? Number(b.dataset.amount)-Number(a.dataset.amount)
+      : b.dataset.date.localeCompare(a.dataset.date);
+  }).forEach(function (row) { list.append(row); });
+  selectFinanceSection(financeSection);
+});
 
 function moneyText(amount, currency) {
   return new Intl.NumberFormat('en-US',{style:'currency',currency:currency}).format(amount);
@@ -1808,7 +2165,10 @@ function appendText(parent, tag, cls, text) {
 }
 
 function showPurchases(data) {
-  if (Date.now() < suppressVeilUntil || !data) return;
+  if (ignoreSceneResult || Date.now() < suppressVeilUntil || !data) return;
+  finishRoomWait();
+  roomPhase = 'ready';
+  document.body.dataset.scene = 'finances';
   $('artifactView').hidden = true; $('wake').classList.remove('has-artifact');
   displayWake();
   $('wake').classList.add('has-purchases');
@@ -1843,6 +2203,7 @@ function showPurchases(data) {
   var message = (connected || manual) && typeof data.message === 'string' ? data.message.trim() : '';
   $('purchaseMessage').textContent = message || (state === 'ready' && rows.length ? '' : fallback);
   $('purchaseView').classList.toggle('has-rows', rows.length > 0);
+  configureFinanceView(data, rows, state);
   if (!rows.length) return;
   var sameCurrency = rows.every(function (r) { return r.currency === rows[0].currency; });
   var complete = state === 'ready' && sameCurrency;
@@ -1850,10 +2211,12 @@ function showPurchases(data) {
   if (complete) {
     var sum = rows.reduce(function (sum,r) { return sum + r.amount; }, 0);
     total.textContent = moneyText(sum,rows[0].currency);
-    appendText(total,'small','', rows.length === 1 ? '1 purchase shown' : rows.length+' purchases shown');
+    appendText(total,'small','', rows.length === 1 ? '1 purchase returned' : rows.length+' purchases returned');
   }
   rows.forEach(function (r) {
     var row = appendText(list,'li','purchase-row' + (complete ? '' : ' no-bars'),'');
+    row.dataset.amount = r.amount;
+    row.dataset.date = r.date;
     appendText(row,'time','purchase-date',purchaseDate(r.date,false)).dateTime = r.date;
     appendText(row,'span','purchase-merchant',r.merchant);
     var track = appendText(row,'span','purchase-track','');
@@ -1861,6 +2224,7 @@ function showPurchases(data) {
     if (complete) appendText(track,'span','purchase-mark','').style.width = (r.amount/largest*100) + '%';
     appendText(row,'span','purchase-amount',moneyText(r.amount,r.currency));
   });
+  selectFinanceSection(financeSection);
 }
 
 // Room access belongs to Monday's local daemon. Changing it never reads purchases.
@@ -1898,7 +2262,7 @@ async function changeFinanceAccess(enabled) {
     if (enabled) {
       if (!$('financeConsent').open) return;
       $('financeConsent').close();
-      sendQuestion('Show my recent credit card purchases');
+      sendQuestion(financeView === 'overview' ? 'Show my finances' : 'Show my recent credit card purchases');
     } else {
       showPurchases({source:'Finances',state:'approval_required',action:'enable_reviewed_reads',rows:[],
         message:'Room access is off. Review access when you want to show purchases again.'});
@@ -1938,6 +2302,8 @@ function saveShelf() {
 }
 
 function artifactSurface() {
+  finishRoomWait();
+  document.body.dataset.scene = 'answer';
   clearTimeout(hideTimer);
   if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
   clearAnswer();
@@ -2049,9 +2415,20 @@ function connectMonday() {
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.type === 'state') setMonday(m.value);
+    else if (m.type === 'panel' && m.name === 'room_scene' && m.data?.phase === 'enter') {
+      if (m.data.scene === 'finances' || m.data.scene === 'answer') {
+        ignoreSceneResult = false; suppressVeilUntil = 0;
+        enterRoomScene(m.data);
+      }
+    } else if (m.type === 'panel' && m.name === 'scene_section') {
+      if (!ignoreSceneResult && !document.body.classList.contains('privacy') && !$('purchaseView').hidden)
+        selectFinanceSection(m.data?.section);
+    }
     else if (m.type === 'transcript' && m.text) {
-      suppressVeilUntil = 0; beginQuestion(m.text); setMonday('listening');
+      suppressVeilUntil = 0; ignoreSceneResult = false; beginQuestion(m.text); setMonday('listening');
     } else if (m.type === 'reply' && m.text && Date.now() >= suppressVeilUntil) {
+      if (ignoreSceneResult) return;
+      if (roomPhase === 'waiting') finishRoomWait();
       setMonday('speaking'); $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
     } else if (m.type === 'mic') {
       micAvailable = !!m.ok;
@@ -2059,7 +2436,7 @@ function connectMonday() {
       paintStatus();
     } else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
     else if (m.type === 'panel' && m.name === 'codex_page' && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
-    else if (m.type === 'panel' && m.name === 'codex_room' && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
+    else if (m.type === 'panel' && m.name === 'codex_room' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
     else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
     else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
@@ -2067,6 +2444,7 @@ function connectMonday() {
     else if (m.type === 'panel' && m.name === 'recall') showShelf(true);
     else if (m.type === 'dismiss') hideWake();
     else if (m.type === 'error' && m.text && Date.now() >= suppressVeilUntil) {
+      finishRoomWait(); clearAnswer();
       $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
       displayWake(); setMonday('down');
     }

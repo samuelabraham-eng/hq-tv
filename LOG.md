@@ -1,5 +1,9 @@
 # LOG, hq-tv
 
+## 2026-12-06, voice-controlled room scenes
+
+The dashboard opens Finances as soon as Monday recognizes the request. An animated ledger gives way to the live response. Overview, Activity and Accounts support voice and on-screen navigation. Financial data stays out of browser storage. Reduced-motion mode uses a static transition. Native approval requests use a per-launch credential. WebKit checks cover populated, disconnected and reduced-motion states at TV, laptop and phone sizes. The [sample recording](docs/reviews/room-voice/finance-scene-demo.gif) uses synthetic records.
+
 ## 2026-09-19, native app and alarm failure-mode audit
 
 - Replaced the visible Chrome wrapper with a signed native AppKit and WebKit `Samuel HQ.app`.

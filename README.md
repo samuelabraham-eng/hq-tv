@@ -21,6 +21,8 @@ chosen screen and otherwise prefers an attached external display. Its menu inclu
 
 | Say | Screen result |
 | --- | --- |
+| “Hey Monday, pull up my finances” | The clock stays in view as the dashboard opens Finances. Overview, Activity and Accounts use the current connector response. |
+| “Hey Monday, show my accounts” | Switch the open Finances scene to Accounts. |
 | “Hey Monday, make a three-step checklist for packing my camera bag” | A Codex checklist. Say “check off step two” while it is open. |
 | “Hey Monday, compare a tripod and a gimbal for an interview” | A comparison card. |
 | “Hey Monday, show my saved cards” | Recent general answers stored on this display. |
@@ -51,11 +53,14 @@ reported by Codex, progress as it arrives and tools reported for that turn. A ge
 image appears with its filename when the local room provides a preview. Try:
 
 - “Hey Monday, which models can I use?”
+- “Hey Monday, switch to Terra in fast mode.” Or say “use automatic speed” to request Fast only for simple questions on eligible models.
 - “Hey Monday, what skills are available?”
 - “Hey Monday, which MCP servers are connected?”
 - “Hey Monday, compare two ways to light a portrait.” Then say “Turn that into a three-step checklist.”
 
 Say “next page” or “previous page” while a longer catalog is on the screen.
+
+Watch the [short Finances demo with sample data](docs/reviews/room-voice/finance-scene-demo.gif). Samuel HQ.app uses the Mac’s built-in WebKit. Playwright is used for developer tests.
 
 If Codex asks to perform an operation, read its details in Samuel HQ.app. **Allow once**
 and **Deny** apply to that single request and disappear when it expires. The browser

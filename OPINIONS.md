@@ -45,3 +45,7 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 ## 2026-12-06 | Codex results on the TV
 
 “i want monday to be this codex chat on my TV where i can switch models by voice, use my skills and actually run my MCPs and connectors, and see the results on screen.”
+
+## 2026-12-06 | Room transitions
+
+“i dont want it to just open the box and typing” and “it kinda changes the dashboard into a new artifact showing everything”. He wants a responsive animated scene that covers the wait and a faster model for lighter requests when available.
