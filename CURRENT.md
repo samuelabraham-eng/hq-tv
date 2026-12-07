@@ -3,12 +3,15 @@
 > Generated automatically. Do not hand edit, it is overwritten every autosave.
 > **Any session touching this project reads this file before opening any build.**
 
+> Check prior issues in Samuel HQ with `python3 tools/issues.py --project hq-tv`. Then repeat with task keywords for lessons across projects.
+
+> Check HQ issue records manually.
 | | |
 |---|---|
-| Stamped | 2026-12-06 20:57 |
+| Stamped | 2026-12-06 22:58 |
 | Stamped from | Samuel’s MacBook Pro |
-| Last commit | 2026-12-06 19:58 |
-| Last commit was | Authenticate approval requests from the native WKWebView |
+| Last commit | 2026-12-06 22:53 |
+| Last commit was | Keep results readable through live progress, follow-ups and private message review |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -30,7 +33,7 @@ Read it before restyling anything. Never restyle outside it.
 
 Newest first. The top entry is almost always the live build.
 
-- `TV14-board.html` · 2026-12-06 19:58
+- `TV14-board.html` · 2026-12-06 22:48
 - `TV13-live-board.html` · 2026-11-25 19:23
 - `index.html` · 2026-11-07 17:07
 - `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
