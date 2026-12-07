@@ -44,6 +44,24 @@ For a manual snapshot, explicitly say “Show my imported card purchases”.
 Only that view offers **Import card CSV** for USD Apple Card and Chase exports.
 Private purchase rows stay out of Saved and Codex room conversation history.
 
+### Talking to Codex
+
+Ask a question, then ask a follow-up in the room conversation. The TV shows the model
+reported by Codex, progress as it arrives and tools reported for that turn. A generated
+image appears with its filename when the local room provides a preview. Try:
+
+- “Hey Monday, which models can I use?”
+- “Hey Monday, what skills are available?”
+- “Hey Monday, which MCP servers are connected?”
+- “Hey Monday, compare two ways to light a portrait.” Then say “Turn that into a three-step checklist.”
+
+Say “next page” or “previous page” while a longer catalog is on the screen.
+
+If Codex asks to perform an operation, read its details in Samuel HQ.app. **Allow once**
+and **Deny** apply to that single request and disappear when it expires. The browser
+preview can display the request. Use the native app to respond. Privacy mode hides the
+turn. The board keeps room answers, tool details and decisions out of its Saved list.
+
 ## 217PM bookings and recent work
 
 The opening tile polls the local board service at `/api/217pm-bookings` every minute

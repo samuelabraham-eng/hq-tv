@@ -9,6 +9,7 @@
 <title>samuel hq board</title>
 <script src="/card-import.js" defer></script>
 <script src="/system-cards.js" defer></script>
+<script src="/codex-room.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -313,10 +314,41 @@ body.privacy .purchase-kicker,body.privacy #financeReview,body.privacy #financeR
 .artifact-kicker{display:flex;align-items:center;gap:14px;font-size:clamp(12px,1.04vw,18px);
   font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin:0 0 .6em}
 .artifact-kicker span+span{letter-spacing:0;text-transform:none;color:var(--dim);font-weight:500}
+.room-model{flex:none;color:var(--dim);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.privacy .room-model{display:none}
+.room-provenance{font-size:clamp(14px,1.12vw,20px);line-height:1.45;color:var(--dim);margin-top:1em;
+  overflow-wrap:anywhere}
+.room-provenance:empty,.room-decision[hidden],.room-preview[hidden],.room-pages[hidden]{display:none}
+.room-pages{display:flex;align-items:center;gap:10px;margin-top:.7em;font-size:clamp(14px,1.05vw,19px)}
+.room-pages span{margin-right:auto;color:var(--dim)}
+.room-pages button{font-size:inherit;padding:0 .8em;min-height:36px}
+.room-pages button:disabled{opacity:.35;cursor:default}
+.wake .wmute{white-space:nowrap}
+.room-preview{margin:.7em 0;min-width:0}
+.room-preview img{display:block;width:100%;height:auto;max-height:min(42vh,430px);object-fit:contain;
+  background:var(--ground);border:var(--border)}
+.room-preview figcaption{font-size:clamp(13px,1.04vw,18px);color:var(--dim);overflow-wrap:anywhere;margin-top:.45em}
+@media(min-width:850px){
+  .artifact-view.with-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:2vw;align-content:center}
+  .artifact-view.with-preview>*{grid-column:1}
+  .artifact-view.with-preview .room-preview{grid-column:2;grid-row:1 / span 6;align-self:center;margin:0}
+}
+@media(max-width:849px){.room-preview img{max-height:32vh}}
+body.privacy .artifact-view.with-preview{display:none}
+
+.room-decision{margin-top:1em;padding-top:.8em;border-top:var(--border)}
+.room-decision p{font-size:clamp(15px,1.18vw,22px);line-height:1.4;color:var(--dim)}
+.room-decision .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.65em}
+.room-decision .actions[hidden]{display:none}
+.room-decision button{font-size:clamp(15px,1.12vw,20px)}
+.room-decision button:disabled{opacity:.5;cursor:default}
+.room-decision .allow{border-color:var(--accent);color:var(--accent)}
+@media(max-width:650px){.room-model{display:none}}
 .artifact-title{font-size:clamp(28px,3.1vw,54px);font-weight:800;line-height:1.07;letter-spacing:-.045em;overflow-wrap:anywhere}
 .artifact-summary{color:var(--dim);font-size:clamp(16px,1.25vw,22px);margin:.45em 0 0;line-height:1.4}
 .artifact-summary:empty,.artifact-rows:empty{display:none}
 .artifact-rows{padding:0;margin:clamp(12px,2vh,26px) 0 0;list-style:none;display:grid;gap:0}
+@media(min-width:850px){.artifact-rows.room-catalog{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2em}}
 .artifact-item{border-top:var(--border);padding:clamp(7px,1.15vh,15px) 0;display:flex;align-items:baseline;
   gap:14px;overflow-wrap:anywhere;font-size:clamp(17px,1.4vw,26px)}
 .artifact-item strong{display:block;font-weight:700;letter-spacing:-.02em}
@@ -572,12 +604,26 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
         <div class="artifact-kicker"><span id="artifactKind"></span><span id="artifactCount"></span></div>
         <h2 class="artifact-title" id="artifactTitle"></h2>
         <p class="artifact-summary" id="artifactSummary"></p>
+        <figure class="room-preview" id="roomPreview" hidden><figcaption id="roomCaption"></figcaption></figure>
         <ul class="artifact-rows" id="artifactRows"></ul>
+        <nav class="room-pages" id="roomPages" aria-label="Catalog pages" hidden>
+          <span id="roomPageLabel" role="status"></span>
+          <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
+        </nav>
+        <p class="room-provenance" id="roomTools"></p>
+        <div class="room-decision" id="roomDecision" hidden>
+          <p id="roomDecisionStatus" role="status"></p>
+          <div class="actions" id="roomDecisionActions" hidden>
+            <button type="button" id="roomDeny">Deny</button>
+            <button type="button" class="allow" id="roomAllow">Allow once</button>
+          </div>
+        </div>
       </section>
       <p class="visual-private">Your answer is hidden while privacy is on.</p>
       <form class="ask-box" id="askBox" hidden>
         <h2><label for="askInput">ask Monday</label></h2>
-        <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="What would you like to know?"><button type="submit">Ask</button></div>
+        <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="Ask Codex or Monday…"><button type="submit">Ask</button></div>
+        <button class="example" id="askModels" type="button">Which models can I use?</button>
         <button class="example" id="askPurchases" type="button">Show recent card purchases</button>
         <p id="askNotice" role="status"></p>
       </form>
@@ -598,6 +644,7 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 <div class="monday down" id="monday">
   <span class="orb"></span>
   <span class="st" id="mState">offline</span>
+  <span class="room-model" id="mModel" hidden></span>
   <span class="tx idle" id="mText">monday is not running</span>
   <span class="hint" id="mHint">say &ldquo;monday&rdquo; &middot; &ldquo;close out&rdquo; to end</span>
   <button class="ask-btn saved-btn" id="mSaved" type="button">Saved</button>
@@ -1540,6 +1587,7 @@ function sendMonday(message) {
 }
 
 function clearAnswer() {
+  if (typeof resetCodexRoom === 'function') resetCodexRoom();
   $('wHeard').textContent = 'go ahead';
   $('wHeard').className = 'heard dim';
   $('wReply').textContent = '';
@@ -1635,6 +1683,7 @@ $('wakeMute').addEventListener('click', function () { muteMonday(30); });
 $('mUnmute').addEventListener('click', function () { muteMonday(0); });
 $('mAsk').addEventListener('click', openComposer);
 $('wakeType').addEventListener('click', openComposer);
+$('askModels').addEventListener('click', function () { sendQuestion('Which models can I use?'); });
 $('askPurchases').addEventListener('click', function () { sendQuestion('Show my recent credit card purchases'); });
 $('askBox').addEventListener('submit', function (e) { e.preventDefault(); sendQuestion($('askInput').value); });
 document.addEventListener('card-imported', function () {
@@ -1682,6 +1731,7 @@ function setMonday(state) {
   turnState = state;
   paintStatus();
   if (composing || browsingSaved || Date.now() < suppressVeilUntil) return;
+  if (typeof codexDecisionPending === 'function' && codexDecisionPending()) return;
   var hasAnswer = !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
   if (state === 'idle' || state === 'down') {
     if (!$('veil').classList.contains('show')) return;
@@ -1689,6 +1739,7 @@ function setMonday(state) {
     $('wState').textContent = hasAnswer ? 'on screen' : (LABEL[state] || state);
     $('wakeHint').textContent = micAvailable === true ? 'Say “Hey Monday, close out” to return to the board.' :
       'Press Escape to return to the board.';
+    if (typeof roomPageHint === 'function') roomPageHint(state);
     clearTimeout(hideTimer);
     hideTimer = setTimeout(expireAnswer, Math.max(0, hideDeadline - Date.now()));
     return;
@@ -1699,6 +1750,7 @@ function setMonday(state) {
   $('wakeHint').textContent = state === 'listening' && hasAnswer
     ? 'Ask a follow-up, or say “close out”.' : 'Say “close out” to return to the board.';
   if (micAvailable !== true) $('wakeHint').textContent = 'Press Escape to return to the board.';
+  if (typeof roomPageHint === 'function') roomPageHint(state);
   displayWake();
 }
 
@@ -1718,6 +1770,7 @@ function expireAnswer() {
 
 function beginQuestion(text) {
   if (Date.now() < suppressVeilUntil) return;
+  if (typeof keepCatalogForSpeech === 'function' && keepCatalogForSpeech(text)) return;
   if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
   browsingSaved = false;
   stepContext = shownArtifact;
@@ -1918,6 +1971,7 @@ function renderArtifact(item) {
     appendText(body,'strong','',part.label);
     appendText(body,'span','artifact-detail',part.detail);
   });
+  if (item.room) paintRoomDetails(item.room,KIND_NAMES[item.kind]);
 }
 
 function receiveArtifact(data) {
@@ -1997,6 +2051,8 @@ function connectMonday() {
       mutedUntil = m.muted_until ? new Date(m.muted_until).getTime() : 0;
       paintStatus();
     } else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
+    else if (m.type === 'panel' && m.name === 'codex_page' && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
+    else if (m.type === 'panel' && m.name === 'codex_room' && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
     else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
     else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
@@ -2009,6 +2065,7 @@ function connectMonday() {
     }
   };
   ws.onclose = function () {
+    $('mModel').textContent = ''; $('mModel').hidden = true;
     micAvailable = null;
     if (composing) $('askNotice').textContent = 'Monday is offline. Reconnecting…';
     else if (!browsingSaved) hideWake();

@@ -130,6 +130,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         configuration.websiteDataStore = .default()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsAirPlayForMediaPlayback = true
+        let roomMarker = WKUserScript(
+            source: "if (location.origin === 'http://127.0.0.1:9770') window.samuelHQNativeRoom = true;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+        configuration.userContentController.addUserScript(roomMarker)
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self

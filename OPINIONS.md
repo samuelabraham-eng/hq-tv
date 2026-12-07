@@ -41,3 +41,7 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 ## 2026-12-06 | Live sources and one native window
 
 - Launch: “why do u keep opening a diff version of monday in chrome”. Use one native front door.
+
+## 2026-12-06 | Codex results on the TV
+
+“i want monday to be this codex chat on my TV where i can switch models by voice, use my skills and actually run my MCPs and connectors, and see the results on screen.”

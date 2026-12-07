@@ -124,3 +124,10 @@ source dates and private views. Synthetic Chrome and WebKit screens covered
 confirmation, cancellation, revocation, unavailable data and partial coverage.
 Native WebKit reached the production preference endpoint with an intentionally
 invalid request and received its expected validation response.
+
+## 2026-12-06 | Room chat results and decisions
+
+The native board renders live Codex model and tool status, paged catalogs,
+answer cards and generated room image previews. Per-operation decisions expire
+and stay out of Saved. Verified with synthetic headless WebKit renders and
+production-equivalent event handling on laptop, TV and phone viewports.
