@@ -5,10 +5,10 @@
 
 | | |
 |---|---|
-| Stamped | 2026-12-06 18:54 |
+| Stamped | 2026-12-06 20:57 |
 | Stamped from | Samuel’s MacBook Pro |
-| Last commit | 2026-12-07 15:04 |
-| Last commit was | Show dated school work and group unreported systems |
+| Last commit | 2026-12-06 19:58 |
+| Last commit was | Authenticate approval requests from the native WKWebView |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -30,7 +30,7 @@ Read it before restyling anything. Never restyle outside it.
 
 Newest first. The top entry is almost always the live build.
 
-- `TV14-board.html` · 2026-12-06 18:54
+- `TV14-board.html` · 2026-12-06 19:58
 - `TV13-live-board.html` · 2026-11-25 19:23
 - `index.html` · 2026-11-07 17:07
 - `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
