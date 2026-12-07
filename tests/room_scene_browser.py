@@ -155,6 +155,13 @@ def check(browser, width, height, shots, reduced=False):
     expect(page.locator("#roomCurrentText")).to_have_text("Prepare for the shoot")
     expect(page.locator("#firstRoomTitle")).to_be_visible()
     shot("room-queue")
+    # A custom queue limit must also show the newly heard request.
+    waiting = [f"Follow-up {i}. Include the equipment checklist and the backup plan for rain." for i in range(1,7)]
+    panel("room_followup", {"status":"queued", "position":6, "queue":waiting})
+    expect(page.locator("#roomQueueText")).to_have_text("6 follow-ups queued")
+    expect(page.locator("#roomQueueList li")).to_have_text(waiting)
+    assert page.locator("#roomQueueList").evaluate("l => l.scrollHeight-l.scrollTop-l.clientHeight < 2")
+    shot("room-six")
     page.clock.install(time="2026-12-06T10:20:00")
     panel("room_followup", {"status":"notice","position":2,"summary":"Speed set for your next request.",
                            "queue":["Where is the tripod?","Add a rain plan."]})

@@ -492,7 +492,7 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .room-queue[hidden],.turn-activity :is(strong,span,p,ol):empty{display:none}
 body.privacy .room-current,body.privacy .room-queue ol{display:none}
 .queue-notice{color:var(--accent);font-size:.82em;font-weight:800;letter-spacing:.065em;text-transform:uppercase}
-.room-queue ol{margin:.22em 0 0;list-style:none;counter-reset:room-queue}
+.room-queue ol{margin:.22em 0 0;list-style:none;counter-reset:room-queue;max-height:8.4em;overflow-y:auto;overscroll-behavior:contain}
 .room-queue li{display:grid;grid-template-columns:1.15em minmax(0,1fr);gap:.35em;counter-increment:room-queue}
 .room-queue li::before{content:counter(room-queue) ".";color:var(--accent);font-size:.9em}
 .room-queue li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -2198,6 +2198,7 @@ function paintStatus() {
   if (list.childElementCount !== queue.length || queue.some((item,i) => item !== list.children[i].textContent)) {
     list.replaceChildren();
     queue.forEach(item => appendText(appendText(list, 'li', '', ''), 'span', '', item));
+    list.scrollTop = list.scrollHeight;
   }
   if ($('roomMessageReceipt').textContent !== messageReceipt) $('roomMessageReceipt').textContent = messageReceipt;
   paintRoomElapsed();
@@ -2400,10 +2401,10 @@ function showDetachedMessageNotice() {
 function syncRoomFollowups(data) {
   if (typeof data.active === 'string') roomActiveQuestion = roomText(data.active, 240);
   if (Array.isArray(data.queue)) {
-    roomQueuedRequests = data.queue.slice(0, 3).map(item => roomText(item, 180)).filter(Boolean);
+    roomQueuedRequests = data.queue.slice(0, 6).map(item => roomText(item, 180)).filter(Boolean);
   }
   if (Number.isInteger(data.position) || Array.isArray(data.queue)) {
-    var count = Number.isInteger(data.position) ? Math.max(0, Math.min(data.position, 3)) : roomQueuedRequests.length;
+    var count = Number.isInteger(data.position) ? Math.max(0, Math.min(data.position, 6)) : roomQueuedRequests.length;
     roomQueueNotice = count ? count + (count === 1 ? ' follow-up queued' : ' follow-ups queued') : '';
     roomQueuedRequests = roomQueuedRequests.slice(0, count);
   }
