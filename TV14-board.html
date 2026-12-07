@@ -1579,6 +1579,12 @@ try {
 } catch (e) {}
 var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking' };
 
+function nativeRoomToken() {
+  if (window !== window.top || location.href !== 'http://127.0.0.1:9770/') return null;
+  const token = window.samuelHQRoomToken;
+  return typeof token === 'string' && token.length === 64 && /^[0-9a-f]{64}$/.test(token) ? token : null;
+}
+
 function sendMonday(message) {
   try {
     if (ws && ws.readyState === 1) { ws.send(JSON.stringify(message)); return true; }
@@ -2036,7 +2042,8 @@ function connectMonday() {
   ws.onopen = function () {
     micAvailable = null; turnState = 'idle'; paintStatus();
     if (composing) $('askNotice').textContent = '';
-    sendMonday({type:'hello'});
+    var token = nativeRoomToken();
+    sendMonday(token ? {type:'hello',roomToken:token} : {type:'hello'});
   };
   ws.onmessage = function (ev) {
     var m;

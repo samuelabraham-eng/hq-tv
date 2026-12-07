@@ -1,6 +1,8 @@
 import Cocoa
 import WebKit
 import UniformTypeIdentifiers
+import Security
+import Darwin
 
 // Samuel HQ.app
 //
@@ -19,6 +21,41 @@ private let alarmURL = URL(string: "http://127.0.0.1:9770/api/alarm")!
 private let screenKey = "SamuelHQChosenScreen"
 private let screenNameKey = "SamuelHQChosenScreenName"
 private let onTopKey = "SamuelHQKeepOnTop"
+
+/// Publish a fresh, owner-only credential before the native board opens its first socket.
+private func issueRoomDisplayToken(in directory: URL) -> String? {
+    do {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+    } catch { return nil }
+    let dir = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    guard dir >= 0 else { return nil }
+    defer { close(dir) }
+    var info = stat()
+    guard fstat(dir, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o022 == 0 else { return nil }
+
+    var random = [UInt8](repeating: 0, count: 32)
+    guard SecRandomCopyBytes(kSecRandomDefault, random.count, &random) == errSecSuccess else { return nil }
+    let token = random.map { String(format: "%02x", $0) }.joined()
+    let temporary = ".room-display-" + UUID().uuidString
+    let file = openat(dir, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
+    guard file >= 0 else { return nil }
+    defer { close(file); unlinkat(dir, temporary, 0) }
+    guard fchmod(file, 0o600) == 0 else { return nil }
+    let written = Array(token.utf8).withUnsafeBytes { bytes -> Bool in
+        guard let base = bytes.baseAddress else { return false }
+        var offset = 0
+        while offset < bytes.count {
+            let count = write(file, base.advanced(by: offset), bytes.count - offset)
+            if count < 0 && errno == EINTR { continue }
+            guard count > 0 else { return false }
+            offset += count
+        }
+        return true
+    }
+    guard written, fsync(file) == 0, renameat(dir, temporary, dir, "room-display-token") == 0 else { return nil }
+    return token
+}
 
 /// A borderless window still has to take the keyboard, or Cmd+Q dies with it and
 /// the alarm never gets its "press any button once" gesture.
@@ -130,12 +167,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         configuration.websiteDataStore = .default()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsAirPlayForMediaPlayback = true
-        let roomMarker = WKUserScript(
-            source: "if (location.origin === 'http://127.0.0.1:9770') window.samuelHQNativeRoom = true;",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        )
-        configuration.userContentController.addUserScript(roomMarker)
+        let statePath = ProcessInfo.processInfo.environment["MONDAY_STATE_DIR"] ?? "~/monday-runner/state"
+        let stateDirectory = URL(fileURLWithPath: (statePath as NSString).expandingTildeInPath, isDirectory: true)
+        if let token = issueRoomDisplayToken(in: stateDirectory) {
+            let auth = WKUserScript(
+                source: """
+                    if (window === window.top && location.href === 'http://127.0.0.1:9770/') {
+                        Object.defineProperty(window, 'samuelHQRoomToken', {value:'\(token)'});
+                    }
+                    """,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+            configuration.userContentController.addUserScript(auth)
+        }
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self

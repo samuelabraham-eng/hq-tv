@@ -86,3 +86,10 @@ wasted a verification pass on Sept 24.
 - The page itself: `../TV14-board.html`
 - `SamuelHQ-launcher.sh` redirects older shortcuts to the installed native app
 - Monday's bundle and its TCC story: `../../monday/app-bundle/README.md`
+
+
+The native board registers a new display credential at launch in
+`~/monday-runner/state/room-display-token` (or `MONDAY_STATE_DIR`). Only the
+exact main board document receives it. Browser previews can use the dashboard
+without receiving pending native Codex operation IDs. The local daemon verifies
+the credential for both the room socket and individual decisions.

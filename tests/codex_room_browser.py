@@ -12,11 +12,16 @@ BASE = 'http://127.0.0.1:9770/'
 DECISION = 'http://127.0.0.1:8765/api/codex-decision'
 MODEL = 'Example model'
 PREVIEW = 'http://127.0.0.1:8765/api/room-preview/' + '01' * 16
+SYNTHETIC_TOKEN = 'ab' * 32
 
 
 def check(browser, width, height, native, shots):
     context = browser.new_context(viewport={'width': width, 'height': height}, reduced_motion='reduce')
     if native:
+        context.add_init_script("Object.defineProperty(window,'samuelHQRoomToken',{value:" +
+                                json.dumps(SYNTHETIC_TOKEN) + "});")
+    else:
+        # Old cosmetic markers must grant no capability.
         context.add_init_script('window.samuelHQNativeRoom = true')
     context.route('**/*', lambda r: r.abort())
     context.route(BASE, lambda r: r.fulfill(path=ROOT/'TV14-board.html', content_type='text/html'))
@@ -30,11 +35,13 @@ def check(browser, width, height, native, shots):
 
     def decision(route):
         headers = {'Access-Control-Allow-Origin': BASE.rstrip('/'), 'Access-Control-Allow-Methods': 'POST',
-                   'Access-Control-Allow-Headers': 'Content-Type'}
+                   'Access-Control-Allow-Headers': 'Content-Type, X-Monday-Room-Token'}
         if route.request.method == 'OPTIONS':
             route.fulfill(status=204, headers=headers)
             return
         assert route.request.method == 'POST'
+        assert route.request.headers.get('x-monday-room-token') == SYNTHETIC_TOKEN
+        assert route.request.headers.get('origin') == BASE.rstrip('/')
         writes.append(route.request.post_data_json)
         route.fulfill(status=http_status[0], json={'accepted': http_status[0] == 200}, headers=headers)
 
@@ -66,6 +73,9 @@ def check(browser, width, height, native, shots):
              requestId=request_id, expiresAt=expires if expires is not None else time.time()+120)
 
     expect(page.locator('#mText')).to_have_text('Checking microphone')
+    expected_hello = {'type': 'hello', 'roomToken': SYNTHETIC_TOKEN} if native else {'type': 'hello'}
+    assert any(msg == expected_hello for msg in commands)
+    assert SYNTHETIC_TOKEN not in page.evaluate('JSON.stringify(localStorage) + document.body.innerText')
     event({'type': 'mic', 'ok': True})
     page.get_by_role('button', name='Ask Monday').click()
     page.get_by_role('button', name='Which models can I use?').click()
@@ -121,6 +131,7 @@ def check(browser, width, height, native, shots):
         return c.toDataURL('image/png').split(',')[1];
     }""")
     def preview_response(route):
+        assert 'x-monday-room-token' not in route.request.headers
         preview_requests.append(route.request.headers.get('origin'))
         route.fulfill(body=base64.b64decode(chart_data), content_type='image/png',
                       headers={'Access-Control-Allow-Origin': BASE.rstrip('/')})
@@ -186,6 +197,11 @@ def check(browser, width, height, native, shots):
     event({'type': 'dismiss'})
     expect(page.locator('#veil')).to_be_hidden()
     assert len(writes) == 3
+    assert all('roomToken' not in msg or msg.get('type') == 'hello' for msg in commands)
+    first_socket = sockets[-1]
+    first_socket.close()
+    page.wait_for_function("document.getElementById('mText').textContent === 'Checking microphone'", timeout=9000)
+    assert len(sockets) >= 2 and commands.count(expected_hello) >= 2
     assert not errors, errors
     context.close()
 

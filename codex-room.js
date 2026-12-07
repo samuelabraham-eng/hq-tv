@@ -98,8 +98,7 @@ function showRoomDecision(data) {
     requestFinished('This request is no longer available.');
     return;
   }
-  const nativeBoard = window.samuelHQNativeRoom === true && window === window.top &&
-    location.origin === 'http://127.0.0.1:9770';
+  const nativeBoard = !!nativeRoomToken();
   roomRequest = {id, expires, nativeBoard, controller:null, timer:null};
   roomRequest.timer = setTimeout(() => requestFinished('This request expired. Ask Codex again.'),expires-Date.now());
   $('roomDecisionStatus').textContent = nativeBoard ? 'Applies to this request only.' :
@@ -111,7 +110,8 @@ function showRoomDecision(data) {
 
 async function decideRoomRequest(allow) {
   const pending = roomRequest;
-  if (!pending?.nativeBoard || pending.controller || document.body.classList.contains('privacy') ||
+  const token = nativeRoomToken();
+  if (!token || !pending?.nativeBoard || pending.controller || document.body.classList.contains('privacy') ||
       $('roomDecisionActions').hidden || !ws || ws.readyState !== 1) return;
   if (Date.now() >= pending.expires) { requestFinished('This request expired. Ask Codex again.'); return; }
   $('roomAllow').disabled = $('roomDeny').disabled = true;
@@ -120,7 +120,7 @@ async function decideRoomRequest(allow) {
   const deadline = setTimeout(() => pending.controller.abort(), 8000);
   try {
     const response = await fetch('http://127.0.0.1:8765/api/codex-decision', {
-      method:'POST', headers:{'Content-Type':'application/json'}, cache:'no-store',
+      method:'POST', headers:{'Content-Type':'application/json','X-Monday-Room-Token':token}, cache:'no-store',
       body:JSON.stringify({requestId:pending.id,allow}), signal:pending.controller.signal
     });
     if (roomRequest !== pending) return;
