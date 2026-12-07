@@ -271,6 +271,30 @@ body.privacy .booking-summary .privshow{display:block}
 .ask-box p{font-size:clamp(14px,1.14vw,20px);color:var(--dim);margin-top:12px}
 .ask-box .example{font-size:clamp(14px,1.14vw,20px);color:var(--accent)}
 .purchase-view{padding:.3em 0}
+.purchase-kicker{margin-bottom:.65em;color:var(--accent);font-size:clamp(12px,.95vw,18px);
+  font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.purchase-kicker:empty,.purchase-source:empty{display:none}
+.purchase-view.has-rows .purchase-message{font-size:clamp(15px,1.24vw,24px);color:var(--bone);margin-top:.65em}
+.purchase-row.no-bars{grid-template-columns:4.8em minmax(0,1fr) auto}
+.purchase-row.no-bars .purchase-track{display:none}
+body.privacy .purchase-kicker,body.privacy #financeReview,body.privacy #financeRevoke,body.privacy #financeNotice{display:none}
+#financeRevoke{border:0;color:var(--dim);padding:4px 0;font-size:clamp(13px,1vw,17px);text-decoration:underline;
+  text-underline-offset:.2em}
+#financeNotice{font-size:clamp(14px,1vw,18px);line-height:1.4;color:var(--dim)}
+#financeReview{margin-top:1.1em;color:var(--accent);font-weight:700}
+#financeConsent{margin:auto;width:min(92vw,45rem);max-height:90vh;overflow:auto;background:var(--tile);
+  color:var(--bone);border:var(--border);border-top:3px solid var(--accent);padding:clamp(22px,2.5vw,44px);font:inherit}
+#financeConsent::backdrop{background:rgba(10,8,6,.9)}
+#financeConsent h2{font-size:clamp(23px,2vw,38px);line-height:1.16;letter-spacing:-.03em}
+#financeConsent p{margin-top:.85em;font-size:clamp(16px,1.24vw,23px);line-height:1.45}
+#financeConsent .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:1.5em;flex-wrap:wrap}
+#financeConsent button{font:inherit;color:var(--bone);background:transparent;border:var(--border);
+  padding:10px 16px;min-height:44px;cursor:pointer}
+#financeConsent #financeConfirm{color:var(--accent);border-color:var(--accent);font-weight:700}
+#financeConsent button:disabled{opacity:.5;cursor:default}
+#financeConsent button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#financeConsent [role=status]:empty{display:none}
+
 .purchase-summary{align-items:flex-end;margin-bottom:clamp(12px,2.3vh,26px)}
 .purchase-source{font-size:clamp(13px,1.1vw,20px);color:var(--dim);margin-top:7px;line-height:1.4}
 .purchase-total{flex:none;text-align:right;font-size:clamp(24px,2.7vw,48px);font-weight:700;line-height:1.15;letter-spacing:-.04em}
@@ -534,10 +558,14 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
       <div class="heard dim" id="wHeard">go ahead</div>
       <div class="reply" id="wReply" aria-live="polite"></div>
       <section class="purchase-view" id="purchaseView" hidden aria-labelledby="purchaseTitle">
+        <div class="purchase-kicker" id="purchaseKicker"></div>
         <div class="purchase-summary"><div><h2 class="purchase-title" id="purchaseTitle">recent card purchases</h2>
           <p class="purchase-source" id="purchaseSource"></p></div><div class="purchase-total" id="purchaseTotal"></div></div>
         <ul class="purchase-list" id="purchaseList"></ul><p class="purchase-message" id="purchaseMessage"></p>
         <p class="purchase-private">Card details are hidden while privacy is on.</p>
+        <button type="button" id="financeReview" hidden>Review access</button>
+        <button type="button" id="financeRevoke" hidden>Turn off room access</button>
+        <p id="financeNotice" role="status"></p>
         <button type="button" id="cardImport" hidden>Import card CSV</button>
       </section>
       <section class="artifact-view" id="artifactView" hidden aria-labelledby="artifactTitle">
@@ -557,6 +585,15 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
     <div class="foot"><span id="wakeHint">Say “close out” to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">mute 30 min</button></div>
   </div>
 </div>
+
+<dialog id="financeConsent" aria-labelledby="financeConsentTitle" aria-describedby="financeScope">
+  <h2 id="financeConsentTitle">let Monday read Finances?</h2>
+  <p id="financeScope">“Approve for me” lets Codex review Monday’s read-only Finances requests on this Mac. Monday will retry your request and show any purchases Finances returns.</p>
+  <p>You can turn off room access from a Finances result.</p>
+  <p id="financeConsentStatus" role="status"></p>
+  <div class="actions"><button type="button" id="financeCancel" autofocus>Cancel</button>
+    <button type="button" id="financeConfirm">Use “Approve for me”</button></div>
+</dialog>
 
 <div class="monday down" id="monday">
   <span class="orb"></span>
@@ -1513,7 +1550,11 @@ function clearAnswer() {
   });
   $('purchaseView').hidden = true;
   $('cardImport').hidden = true;
-  ['purchaseSource','purchaseTotal','purchaseList','purchaseMessage'].forEach(function (id) {
+  $('financeReview').hidden = true;
+  $('financeRevoke').hidden = true;
+  $('financeNotice').textContent = '';
+  if ($('financeConsent').open) $('financeConsent').close();
+  ['purchaseKicker','purchaseSource','purchaseTotal','purchaseList','purchaseMessage'].forEach(function (id) {
     $(id).replaceChildren();
   });
   $('wake').classList.remove('has-purchases','has-reply','has-artifact');
@@ -1597,7 +1638,7 @@ $('wakeType').addEventListener('click', openComposer);
 $('askPurchases').addEventListener('click', function () { sendQuestion('Show my recent credit card purchases'); });
 $('askBox').addEventListener('submit', function (e) { e.preventDefault(); sendQuestion($('askInput').value); });
 document.addEventListener('card-imported', function () {
-  if (!$('purchaseView').hidden) sendQuestion('Show my recent credit card purchases');
+  if (!$('purchaseView').hidden && !$('cardImport').hidden) sendQuestion('Show my imported card purchases');
 });
 document.addEventListener('keydown', function (e) {
   if ($('veil').classList.contains('show') && !document.querySelector('dialog[open]')) {
@@ -1662,9 +1703,9 @@ function setMonday(state) {
 }
 
 function expireAnswer() {
-  var importer = document.getElementById('cardImportDialog');
-  if (importer && importer.open) {
-    importer.addEventListener('close', function () {
+  var dialog = document.querySelector('dialog[open]');
+  if (dialog) {
+    dialog.addEventListener('close', function () {
       if (!$('purchaseView').hidden) {
         hideDeadline = Date.now() + 45000;
         hideTimer = setTimeout(expireAnswer,45000);
@@ -1690,11 +1731,12 @@ function moneyText(amount, currency) {
 }
 
 function purchaseDate(value, source) {
-  var parsed = new Date(source ? value : value + 'T12:00:00Z');
+  var dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  var parsed = new Date(dayOnly ? value + 'T12:00:00Z' : value);
   if (!value || !Number.isFinite(parsed.getTime())) return '';
   return parsed.toLocaleDateString('en-US', {
     month:'short', day:'numeric', year:source ? 'numeric' : undefined,
-    timeZone:source ? 'America/New_York' : 'UTC'
+    timeZone:source && !dayOnly ? 'America/New_York' : 'UTC'
   });
 }
 
@@ -1712,40 +1754,107 @@ function showPurchases(data) {
   displayWake();
   $('wake').classList.add('has-purchases');
   $('purchaseView').hidden = false;
-  $('cardImport').hidden = false;
   stepContext = null;
-  var list = $('purchaseList'), total = $('purchaseTotal'), source = $('purchaseSource');
+
+  var manual = data.source === 'Card export', connected = data.source === 'Finances';
+  var state = connected || manual ? data.state : 'unavailable';
+  var list = $('purchaseList'), total = $('purchaseTotal');
   list.replaceChildren(); total.replaceChildren();
-  var stamped = purchaseDate(data.asOf, true);
-  var stale = data.state === 'stale';
-  source.textContent = stamped ? (stale ? 'Saved export' : 'Card export') + ' · Latest activity ' + stamped : '';
-  var rows = ['ready','stale'].includes(data.state) && Array.isArray(data.rows)
+  $('cardImport').hidden = !manual;
+  $('financeReview').hidden = !(connected && data.action === 'enable_reviewed_reads' && state === 'approval_required');
+  $('financeRevoke').hidden = !(connected && data.roomAccess === true);
+  $('financeNotice').textContent = '';
+  if ($('financeReview').hidden && $('financeConsent').open) $('financeConsent').close();
+  $('purchaseTitle').textContent = manual ? 'imported card purchases' : 'recent card purchases';
+  var labels = {ready:'', partial:'Partial results', stale:'Older data', empty:'No matches',
+    unavailable:'Unavailable', approval_required:'Approval required', sign_in_required:'Sign-in required',
+    connection_required:'Connection required', disconnected:'Disconnected'};
+  var origin = connected ? 'Finances' : (manual ? 'Card export' : '');
+  $('purchaseKicker').textContent = [origin,labels[state] ?? 'Unavailable'].filter(Boolean).join(' · ');
+  var dated = purchaseDate(data.asOf,true);
+  $('purchaseSource').textContent = dated && (manual || connected)
+    ? (manual ? 'Latest exported activity ' : 'Data as of ') + dated : '';
+  var rows = ['ready','stale','partial'].includes(state) && Array.isArray(data.rows)
     ? data.rows.filter(function (r) {
       return r && typeof r.merchant === 'string' && Number.isFinite(r.amount) && r.amount > 0 &&
         /^[A-Z]{3}$/.test(r.currency) && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && purchaseDate(r.date,false);
     }).slice(0,5) : [];
-  var message = data.message || 'No verified card purchases are available.';
-  $('purchaseMessage').textContent = rows.length && !stale ? '' : message;
+  var fallback = state === 'empty' ? 'This source returned no matching purchases.' :
+    (state === 'partial' ? 'Coverage is incomplete.' : 'Purchase data is unavailable.');
+  var message = (connected || manual) && typeof data.message === 'string' ? data.message.trim() : '';
+  $('purchaseMessage').textContent = message || (state === 'ready' && rows.length ? '' : fallback);
+  $('purchaseView').classList.toggle('has-rows', rows.length > 0);
   if (!rows.length) return;
   var sameCurrency = rows.every(function (r) { return r.currency === rows[0].currency; });
+  var complete = state === 'ready' && sameCurrency;
   var largest = Math.max.apply(null, rows.map(function (r) { return r.amount; }));
-  if (sameCurrency && !stale) {
-    var sum = rows.reduce(function (cents,r) { return cents + Math.round(r.amount * 100); }, 0) / 100;
+  if (complete) {
+    var sum = rows.reduce(function (sum,r) { return sum + r.amount; }, 0);
     total.textContent = moneyText(sum,rows[0].currency);
     appendText(total,'small','', rows.length === 1 ? '1 purchase shown' : rows.length+' purchases shown');
   }
   rows.forEach(function (r) {
-    var row = appendText(list,'li','purchase-row','');
+    var row = appendText(list,'li','purchase-row' + (complete ? '' : ' no-bars'),'');
     appendText(row,'time','purchase-date',purchaseDate(r.date,false)).dateTime = r.date;
     appendText(row,'span','purchase-merchant',r.merchant);
     var track = appendText(row,'span','purchase-track','');
     track.setAttribute('aria-hidden','true');
-    if (sameCurrency) {
-      appendText(track,'span','purchase-mark','').style.width = (r.amount/largest*100) + '%';
-    } else { track.style.visibility = 'hidden'; }
+    if (complete) appendText(track,'span','purchase-mark','').style.width = (r.amount/largest*100) + '%';
     appendText(row,'span','purchase-amount',moneyText(r.amount,r.currency));
   });
 }
+
+// Room access belongs to Monday's local daemon. Changing it never reads purchases.
+var financeAccessBusy = false;
+$('financeReview').addEventListener('click',function () {
+  if (financeAccessBusy || document.body.classList.contains('privacy') || $('financeReview').hidden) return;
+  $('financeConsentStatus').textContent = '';
+  $('financeConsent').showModal();
+});
+$('financeCancel').addEventListener('click',function () {
+  if (!financeAccessBusy) $('financeConsent').close();
+});
+$('financeConsent').addEventListener('cancel',function (event) {
+  if (financeAccessBusy) event.preventDefault();
+});
+
+async function changeFinanceAccess(enabled) {
+  if (financeAccessBusy || document.body.classList.contains('privacy')) return;
+  if (enabled ? !$('financeConsent').open || $('financeReview').hidden : $('financeRevoke').hidden) return;
+  financeAccessBusy = true;
+  $('financeConfirm').disabled = $('financeCancel').disabled = $('financeRevoke').disabled = true;
+  var notice = enabled ? $('financeConsentStatus') : $('financeNotice');
+  notice.textContent = enabled ? 'Enabling room access…' : 'Turning off room access…';
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); },8000);
+  try {
+    var response = await fetch('http://127.0.0.1:8765/api/finance-access', {
+      method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:enabled}),
+      signal:controller.signal, cache:'no-store'
+    });
+    if (!response.ok) throw new Error('permission request failed');
+    var result = await response.json();
+    if (result.enabled !== enabled) throw new Error('unexpected permission response');
+    if ($('purchaseView').hidden || document.body.classList.contains('privacy')) return;
+    if (enabled) {
+      if (!$('financeConsent').open) return;
+      $('financeConsent').close();
+      sendQuestion('Show my recent credit card purchases');
+    } else {
+      showPurchases({source:'Finances',state:'approval_required',action:'enable_reviewed_reads',rows:[],
+        message:'Room access is off. Review access when you want to show purchases again.'});
+    }
+  } catch (error) {
+    notice.textContent = error.name === 'AbortError' ? 'Monday timed out. Ask again to check room access.' :
+      'Monday could not confirm this change. Check the room connection and try again.';
+  } finally {
+    clearTimeout(timer);
+    financeAccessBusy = false;
+    $('financeConfirm').disabled = $('financeCancel').disabled = $('financeRevoke').disabled = false;
+  }
+}
+$('financeConfirm').addEventListener('click',function () { changeFinanceAccess(true); });
+$('financeRevoke').addEventListener('click',function () { changeFinanceAccess(false); });
 
 // Store bounded, plain-text Codex artifacts on this screen. Financial panels
 // use their own renderer and never enter this history.

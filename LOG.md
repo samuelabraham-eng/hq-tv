@@ -114,3 +114,13 @@ Codex checklists, saved answers and transient private results. Selecting a card 
 uses the native picker. A verified charger issue now precedes old sign-in evidence.
 Checked the actual loopback page, the native accessibility tree and synthetic screens
 in Chrome and WebKit at TV, laptop and phone sizes. External output was disconnected.
+
+## 2026-12-06 | Single native front door and reviewed Finances
+
+Samuel HQ is the login item and owns the board. Old helper and shell entrypoints
+now raise this native window. Checked five repeat launch paths with no visible
+Chrome windows or tabs. The purchase card offers reviewed room access, distinct
+source dates and private views. Synthetic Chrome and WebKit screens covered
+confirmation, cancellation, revocation, unavailable data and partial coverage.
+Native WebKit reached the production preference endpoint with an intentionally
+invalid request and received its expected validation response.

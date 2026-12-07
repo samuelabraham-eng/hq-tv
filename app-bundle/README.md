@@ -84,6 +84,5 @@ wasted a verification pass on Sept 24.
 ## Related
 
 - The page itself: `../TV14-board.html`
-- `SamuelHQ-launcher.sh` is the older Chrome `--app=` route, kept as a fallback
-  for a machine with no built bundle
+- `SamuelHQ-launcher.sh` redirects older shortcuts to the installed native app
 - Monday's bundle and its TCC story: `../../monday/app-bundle/README.md`

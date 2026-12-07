@@ -15,7 +15,7 @@ the page over her local websocket.
 
 ## Monday in the room
 
-Open Samuel HQ.app or the [local board](http://127.0.0.1:9770/) on the host Mac.
+Open Samuel HQ.app on the host Mac. The native window contains the [local board](http://127.0.0.1:9770/).
 The clock stays on the board between requests. The Mac app remembers an explicitly
 chosen screen and otherwise prefers an attached external display. Its menu includes Reload.
 
@@ -27,18 +27,22 @@ chosen screen and otherwise prefers an attached external display. Its menu inclu
 | “Hey Monday, catch me up” | The current brief with dates for the source records. |
 | “Hey Monday, check my Gmail inbox” | A temporary sourced card when the connected account answers. |
 | “Hey Monday, which MCPs are connected?” | Configuration and sign-in status, including untested local servers. |
-| “Hey Monday, show my recent credit card purchases” | The five most recent purchases in the last imported card export. |
+| “Hey Monday, show my recent credit card purchases” | Up to five posted purchases from linked credit cards in Codex Finances. |
 | “Hey Monday, close out” | Return to the clock and board. |
 
 Ask Monday accepts the same requests with the keyboard. Saved holds general cards on this
 display. Purchase activity and connected-app results are transient. Privacy mode hides
 assistant content on the screen.
 
-The purchase card's **Import card CSV** accepts Apple Card and Chase credit card activity
-exports in USD. A new import replaces the previous snapshot. Monday keeps up to 30
-purchase records in a private file outside Git, excludes payments and credits, and labels
-the newest activity date in the export. It never uses import time as bank freshness.
-The room currently has no automatic bank feed with purchase-level data.
+On the first purchase request, choose **Review access** and **Use “Approve for me”**.
+This enables reviewed, read-only requests from Monday on this Mac. The board retries
+the request. Codex enforces the connected account's own access. Each subsequent
+question queries Finances again and the board shows its data date and coverage.
+**Turn off room access** revokes the local preference.
+
+For a manual snapshot, explicitly say “Show my imported card purchases”.
+Only that view offers **Import card CSV** for USD Apple Card and Chase exports.
+Private purchase rows stay out of Saved and Codex room conversation history.
 
 ## 217PM bookings and recent work
 

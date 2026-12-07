@@ -127,10 +127,11 @@ def test_alarm_state_rejects_older_updated_at_values():
 
 def test_mac_app_launches_monday_without_a_duplicate_board_and_allows_alarm_audio():
     launcher = LAUNCHER.read_text(encoding="utf-8")
-    assert "--args --background" in launcher
-    assert "--autoplay-policy=no-user-gesture-required" in launcher
+    assert 'exec /usr/bin/open "$app"' in launcher
+    assert "Google Chrome" not in launcher and "http://" not in launcher
     app = APP_SOURCE.read_text(encoding="utf-8")
     assert 'configuration.arguments = ["--background"]' in app
+    assert "applicationShouldHandleReopen" in app and "startVoiceHelper()" in app
     assert "mediaTypesRequiringUserActionForPlayback = []" in app
     assert 'window.title = "Samuel HQ"' in app
 

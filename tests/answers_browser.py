@@ -15,7 +15,8 @@ ARTIFACT = {
              {'label': 'Pack the tripod', 'detail': 'Attach the quick-release plate.'}],
 }
 PURCHASES = {
-    'state': 'ready', 'asOf': '2026-12-06T18:00:00Z', 'message': '',
+    'state': 'ready', 'source': 'Finances', 'roomAccess': True, 'asOf': '2026-12-06T18:00:00Z',
+    'message': 'Latest posted purchases from the linked sample credit card.',
     'rows': [{'date': '2026-12-06', 'merchant': 'Sample bookstore', 'amount': 25.50, 'currency': 'USD'},
              {'date': '2026-12-05', 'merchant': 'Sample grocery', 'amount': 64.81, 'currency': 'USD'},
              {'date': '2026-12-04', 'merchant': 'Sample coffee', 'amount': 5.10, 'currency': 'USD'}],
@@ -32,6 +33,21 @@ def check(browser, width, height, shots=None):
     context.route(BASE + 'api/board', lambda route: route.fulfill(json={'updates': []}))
     context.route(BASE + 'api/alarm', lambda route: route.fulfill(json={'enabled': False}))
     context.route(BASE + 'api/217pm-bookings', lambda route: route.fulfill(json={'state': 'unavailable'}))
+    permission_writes = []
+    permission_mode = {'fail': False}
+
+    def change_access(route):
+        cors = {'Access-Control-Allow-Origin': BASE.rstrip('/'), 'Access-Control-Allow-Methods': 'POST',
+                'Access-Control-Allow-Headers': 'Content-Type'}
+        if route.request.method == 'OPTIONS':
+            route.fulfill(status=204, headers=cors)
+            return
+        assert route.request.method == 'POST'
+        changed = route.request.post_data_json
+        permission_writes.append(changed)
+        route.fulfill(status=503 if permission_mode['fail'] else 200, headers=cors, json=changed)
+
+    context.route('http://127.0.0.1:8765/api/finance-access', change_access)
     sockets = []
     received = []
 
@@ -107,20 +123,91 @@ def check(browser, width, height, shots=None):
     event({'type': 'state', 'value': 'listening'})
     expect(page.locator('#purchaseList li')).to_have_count(3)
     expect(page.locator('#purchaseTotal')).to_contain_text('$95.41')
-    expect(page.locator('#cardImport')).to_be_visible()
+    expect(page.locator('#purchaseKicker')).to_have_text('Finances')
+    expect(page.locator('#purchaseSource')).to_contain_text('Data as of Dec 6, 2026')
+    panel('purchases', dict(PURCHASES, asOf='2026-12-06'))
+    expect(page.locator('#purchaseSource')).to_contain_text('Data as of Dec 6, 2026')
+    expect(page.locator('#purchaseMessage')).to_contain_text('posted purchases')
+    expect(page.locator('#cardImport')).to_be_hidden()
+    expect(page.locator('#financeRevoke')).to_be_visible()
     shot('purchases')
     assert page.locator('#purchaseList').evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     assert page.locator('#wake').evaluate('el => el.getBoundingClientRect().right <= innerWidth')
     assert 'Sample grocery' not in page.evaluate('JSON.stringify(localStorage)')
-    panel('purchases', dict(PURCHASES, state='stale', message='These are from an older card export.'))
-    expect(page.locator('#purchaseSource')).to_contain_text('Saved export')
+    panel('purchases', dict(PURCHASES, state='partial', asOf=None, message='One linked card has no activity available.'))
+    expect(page.locator('#purchaseKicker')).to_have_text('Finances · Partial results')
+    expect(page.locator('#purchaseList li')).to_have_count(3)
+    expect(page.locator('#purchaseList .purchase-mark')).to_have_count(0)
+    expect(page.locator('#purchaseSource')).to_be_empty()
     expect(page.locator('#purchaseTotal')).to_be_empty()
-    panel('purchases', {'state': 'unavailable', 'message': 'Import a card export to see purchases.',
-                        'asOf': None, 'rows': []})
+    expect(page.locator('#purchaseMessage')).to_contain_text('One linked card')
+    shot('partial')
+    panel('purchases', dict(PURCHASES, state='stale', message='These are older records.'))
+    expect(page.locator('#purchaseKicker')).to_have_text('Finances · Older data')
+    expect(page.locator('#purchaseTotal')).to_be_empty()
+    ask_count = lambda: sum(m.get('type') == 'simulate' for m in received)
+    before = ask_count()
+    page.get_by_role('button', name='Turn off room access').click()
+    expect(page.locator('#financeReview')).to_be_visible()
     expect(page.locator('#purchaseList')).to_be_empty()
-    expect(page.locator('#purchaseMessage')).to_contain_text('Import a card export')
-    expect(page.locator('#cardImport')).to_be_visible()
+    assert permission_writes == [{'enabled': False}] and ask_count() == before
+    required = {'state': 'approval_required', 'source': 'Finances', 'action': 'enable_reviewed_reads',
+                'message': 'Monday needs your permission to request card activity.', 'asOf': None, 'rows': []}
+    panel('purchases', required)
+    expect(page.locator('#purchaseMessage')).to_contain_text('your permission')
+    expect(page.locator('#cardImport')).to_be_hidden()
     shot('no-source')
+    page.get_by_role('button', name='Review access').click()
+    expect(page.get_by_role('dialog', name='let Monday read Finances?')).to_be_visible()
+    shot('room-consent')
+    page.keyboard.press('Escape')
+    expect(page.locator('#financeConsent')).to_be_hidden()
+    assert permission_writes == [{'enabled': False}] and ask_count() == before
+    page.get_by_role('button', name='Review access').click()
+    page.get_by_role('button', name='Cancel', exact=True).click()
+    assert permission_writes == [{'enabled': False}] and ask_count() == before
+    page.get_by_role('button', name='Review access').click()
+    permission_mode['fail'] = True
+    page.get_by_role('button', name='Use “Approve for me”').click()
+    expect(page.locator('#financeConsentStatus')).to_contain_text('could not confirm')
+    assert ask_count() == before
+    permission_mode['fail'] = False
+    if width == 1920:
+        page.clock.install()
+        page.evaluate("""() => {
+          window.boardTestFetch = window.fetch;
+          window.fetch = (url, opts) => url.endsWith('/api/finance-access') ?
+            new Promise((_, reject) => opts.signal.addEventListener('abort', () =>
+              reject(new DOMException('The operation was aborted.', 'AbortError')))) :
+            window.boardTestFetch(url, opts);
+        }""")
+        page.get_by_role('button', name='Use “Approve for me”').click()
+        page.clock.fast_forward(8100)
+        expect(page.locator('#financeConsentStatus')).to_contain_text('timed out')
+        assert ask_count() == before
+        page.evaluate('() => { window.fetch = window.boardTestFetch; }')
+    page.get_by_role('button', name='Use “Approve for me”').click()
+    expect(page.locator('#financeConsent')).to_be_hidden()
+    expect(page.locator('#wState')).to_have_text('thinking')
+    assert ask_count() == before + 1
+    assert permission_writes == [{'enabled': False}, {'enabled': True}, {'enabled': True}]
+    panel('purchases', dict(required, action=None, roomAccess=True, message='Complete approval in Codex.'))
+    expect(page.locator('#financeReview')).to_be_hidden()
+    expect(page.locator('#purchaseMessage')).to_have_text('Complete approval in Codex.')
+    panel('purchases', dict(PURCHASES, state='sign_in_required', rows=[], message='Reconnect the linked card in Finances.'))
+    expect(page.locator('#purchaseKicker')).to_contain_text('Sign-in required')
+    expect(page.locator('#financeReview')).to_be_hidden()
+    panel('purchases', dict(PURCHASES, state='empty', rows=[], message='No posted purchases in this date range.'))
+    expect(page.locator('#purchaseTotal')).to_be_empty()
+    expect(page.locator('#purchaseMessage')).to_contain_text('in this date range')
+    panel('purchases', {'state':'unavailable', 'message':'Import a card export to see purchases.', 'rows':[]})
+    expect(page.locator('#cardImport')).to_be_hidden()
+    expect(page.locator('#purchaseMessage')).not_to_contain_text('Import')
+    panel('purchases', dict(PURCHASES, source='Card export', roomAccess=False, state='stale',
+                            message='These purchases are from an older card export.'))
+    expect(page.locator('#purchaseTitle')).to_have_text('imported card purchases')
+    expect(page.locator('#cardImport')).to_be_visible()
+    expect(page.locator('#financeReview')).to_be_hidden()
     page.get_by_role('button', name='Import card CSV').click()
     expect(page.get_by_role('dialog', name='import card activity')).to_be_visible()
     page.evaluate('expireAnswer()')

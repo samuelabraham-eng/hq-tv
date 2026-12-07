@@ -37,3 +37,7 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - Answers: “pull up my recent credit card purchases and itll pull it up AND VISUALIZE IT on the screen”. Make the answer readable from across the room.
 - “a very SMART os dashboard”. Give requests their own usable visual result.
 - “monday/samuelHQ/all our systems etc. can all be one place connected voice controlled”
+
+## 2026-12-06 | Live sources and one native window
+
+- Launch: “why do u keep opening a diff version of monday in chrome”. Use one native front door.

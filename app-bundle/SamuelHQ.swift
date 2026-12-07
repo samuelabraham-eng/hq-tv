@@ -70,6 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         )
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        sender.activate(ignoringOtherApps: true)
+        return false
+    }
+
     // MARK: - which display
 
     /// His chosen screen if it is still attached, otherwise the biggest external
@@ -263,12 +270,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private func startServices() {
         let board = Process()
         board.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        board.arguments = ["kickstart", "-k", "gui/\(getuid())/com.samuel.boardd"]
+        board.arguments = ["kickstart", "gui/\(getuid())/com.samuel.boardd"]
         try? board.run()
 
+        // A helper already warming its mic counts as running before it binds its port.
+        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.samuel.monday").isEmpty else { return }
+        var request = URLRequest(url: URL(string: "http://127.0.0.1:8765/status")!)
+        request.timeoutInterval = 1
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { return }
+            DispatchQueue.main.async { [weak self] in self?.startVoiceHelper() }
+        }.resume()
+    }
+
+    private func startVoiceHelper() {
         let mondayURL = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Applications/Monday.app")
-        guard FileManager.default.fileExists(atPath: mondayURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: mondayURL.path),
+              NSRunningApplication.runningApplications(withBundleIdentifier: "com.samuel.monday").isEmpty else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.arguments = ["--background"]
         configuration.activates = false
