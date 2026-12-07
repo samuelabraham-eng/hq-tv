@@ -4,6 +4,37 @@
 let roomRequest = null, roomCatalog = null, roomPreviewFetch = null, roomLeadVisible = false;
 let liveRoomCard = null, roomHistory = null, roomDraft = null;
 const endedRoomRequests = new Map();
+const roomEffortLabels = {none:'None', minimal:'Minimal', low:'Low', medium:'Medium', high:'High',
+  xhigh:'Extra high', 'extra high':'Extra high', max:'Max', ultra:'Ultra', persistent:'Persistent'};
+const roomSpeedLabels = {standard:'Standard', fast:'Fast'};
+
+function paintCodexSettings(id, data) {
+  const group = $(id), defaults = id === 'dashboardRoomSettings';
+  const model = roomText(data?.model,120).replace(/^gpt-(\d+(?:\.\d+)?)-(astra|sol|terra)$/i,
+    (_, version, name) => 'GPT-'+version+' '+name[0].toUpperCase()+name.slice(1).toLowerCase());
+  const effort = roomText(data?.effort,30).toLowerCase().replace(/[-_]/g,' ');
+  const speed = roomText(data?.speed,30).toLowerCase();
+  const effortLabel = Object.hasOwn(roomEffortLabels,effort) ? roomEffortLabels[effort] :
+    (defaults && effort === 'default' ? 'Default' : '');
+  const speedLabel = Object.hasOwn(roomSpeedLabels,speed) ? roomSpeedLabels[speed] :
+    (defaults && ['auto','automatic'].includes(speed) ? 'Automatic' : '');
+  const routed = !defaults && data?.routed === true;
+  const fields = [['Model', model, 'room-model'], ['Reasoning', effortLabel, ''], ['Speed', speedLabel, '']];
+  const key = JSON.stringify([model,effortLabel,speedLabel,routed]);
+  if (group.dataset.values === key) return;
+  group.dataset.values = key;
+  group.replaceChildren();
+  for (const [label, value, cls] of fields) {
+    if (value) appendText(appendText(group,'span',cls,label+' '),'b','',value);
+  }
+  if (routed) appendText(group,'span','','Auto-selected');
+  group.hidden = !group.childElementCount;
+}
+
+function clearWorkingCodexSettings() {
+  paintCodexSettings('workingRoomSettings',null);
+  changeRoomText('workingRoomContinuity','');
+}
 
 function codexDecisionPending() {
   return !!roomRequest && Date.now() < roomRequest.expires;
@@ -24,6 +55,9 @@ function endRoomRequest() {
 
 function resetCodexRoom() {
   endRoomRequest();
+  delete $('artifactView').dataset.roomError;
+  paintCodexSettings('resultRoomSettings',null);
+  changeRoomText('resultRoomContinuity','');
   roomLeadVisible = false;
   liveRoomCard = null;
   $('firstRoomView').hidden = true;
@@ -621,7 +655,9 @@ $('roomResultPrevious').addEventListener('click',() => moveRoomResult('previous'
 $('roomResultNext').addEventListener('click',() => moveRoomResult('next'));
 
 function paintRoomDetails(details, label) {
-  $('artifactKind').textContent = ['Codex',details.model,label].filter(Boolean).join(' · ');
+  $('artifactKind').textContent = ['Codex',label].filter(Boolean).join(' · ');
+  paintCodexSettings('resultRoomSettings',details.settings);
+  changeRoomText('resultRoomContinuity',details.continuity);
   $('roomSources').hidden = !details.tools.length;
   $('roomTools').textContent = details.tools.join(' · ');
   paintRoomChart('roomChart',details.chart);
@@ -692,12 +728,7 @@ function showCodexRoom(data) {
   if (!Object.hasOwn(states,data.kind)) return;
   if (data.kind === 'approval' && roomRequest && roomRequest.id === data.requestId) return;
   browsingSaved = false;
-  const model = roomText(data.model, 120);
-  if (model) {
-    $('mModel').textContent = model;
-    $('mModel').title = 'Last reported Codex room model';
-    $('mModel').hidden = false;
-  }
+  const continuity = roomText(data.continuity,240);
   if (data.kind === 'working') {
     if (roomPhase === 'ready' || roomPhase === 'waiting') return;
     const lead = cleanRoomAnswerLead(data.answerLead);
@@ -708,6 +739,8 @@ function showCodexRoom(data) {
       $('roomDecisionActions').hidden = true;
     }
     showAnswerPending();
+    paintCodexSettings('workingRoomSettings',data);
+    if (continuity) changeRoomText('workingRoomContinuity',continuity);
     const phases = {preparing:'Preparing Codex', connected:'Codex connected', working:'Codex is working',
       tool:'Codex is using a tool', answering:'Answer coming in'};
     const knownPhase = Object.hasOwn(phases,data.phase);
@@ -718,6 +751,7 @@ function showCodexRoom(data) {
     if (knownPhase || data.firstView || lead || liveRoomCard) showWorkingRoom();
     return;
   }
+  const resultContinuity = continuity || (!data.replay ? $('workingRoomContinuity').textContent : '');
   finishRoomWait();
   if (document.body.classList.contains('privacy')) { artifactSurface(); return; }
 
@@ -728,7 +762,9 @@ function showCodexRoom(data) {
   const tools = Array.isArray(data.tools) ? [...new Set(data.tools.map(tool => roomText(tool,160)).filter(Boolean))] : [];
   const chart = data.kind === 'answer' ? normalizeRoomChart(data.chart) || normalizeRoomChart(data.card?.chart) : null;
   const focused = document.activeElement?.id;
-  const details = {model,tools,chart,history:data.history,preview:data.kind === 'answer' ? data.preview : null,
+  const {model,effort,speed,routed} = data;
+  const details = {settings:{model,effort,speed,routed},continuity:resultContinuity,tools,chart,
+    history:data.history,preview:data.kind === 'answer' ? data.preview : null,
     focusId:['roomResultPrevious','roomResultNext'].includes(focused) ? focused : ''};
   if (card) {
     card.room = details;
@@ -753,7 +789,12 @@ function showCodexRoom(data) {
   roomPhase = data.kind === 'approval' ? 'approval' : 'ready';
   if (data.kind === 'approval') showRoomDecision(data);
   else {
+    if (data.kind === 'error') $('artifactView').dataset.roomError = 'true';
+    paintStatus();
     if (turnState === 'idle') setMonday('idle');
     $('wState').textContent = data.kind === 'error' ? 'needs attention' : 'on screen';
+    if (data.kind === 'error' && (document.activeElement === document.body || $('monday').contains(document.activeElement))) {
+      $('wakeType').focus({preventScroll:true});
+    }
   }
 }

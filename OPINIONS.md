@@ -85,3 +85,7 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 ## 2026-12-07 | Visual Codex
 
 - “keep our design and codex but if we need to rebuild the foundation so be it.” The primary experience is a fast voice-driven visual workspace. Keep the TV dashboard design.
+
+## 2026-12-07 | Runtime visibility
+
+- “I can only see 6.3 Astro. I can't see if it's Ultra or not.” Show actual model, effort and fast mode separately. Keep close and wake accessible when a room chat fails.

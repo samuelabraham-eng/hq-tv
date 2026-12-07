@@ -64,6 +64,10 @@ Private purchase rows stay out of Saved and Codex room conversation history.
 
 ### Talking to Codex
 
+**Model, Reasoning and Speed** show the configured defaults on the dashboard and the actual selection on a routed turn. “Hey Monday, what reasoning effort are you using?” reads the configured choice. In Fast or automatic mode, eligible short questions on 6.3 Astra can run on 6.2 Sol Low. Say “Hey Monday, use standard speed” to keep requests on the selected model. Fast and Ultra describe separate settings.
+
+When Codex holds the original room open, Monday can continue its history in a separate Monday on TV chat. The original stays available in Codex. If a request fails, related waiting commands are cleared. Say “Hey Monday” before asking again or say “Close out” to return to the board.
+
 Ask a question, then ask a follow-up in the room conversation. Monday displays replies on screen by default. The clock dashboard or the previous answer stays readable while the next general result is pending. The TV shows the model
 reported by Codex, progress as it arrives and tools reported for that turn. A generated
 image appears with its filename when the local room provides a preview. Try:

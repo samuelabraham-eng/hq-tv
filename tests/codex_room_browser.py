@@ -256,6 +256,16 @@ def check(browser, width, height, native, shots):
         assert len(sockets) == 1
     assert SYNTHETIC_TOKEN not in page.evaluate('JSON.stringify(localStorage) + document.body.innerText')
     event({'type': 'mic', 'ok': True})
+    settings = {'type':'room_settings','data':{'model':'gpt-6.3-astra','effort':'ultra','speed':'auto'}}
+    event(settings)
+    dashboard = page.get_by_role('group', name='Default Codex room settings', include_hidden=True)
+    if native:
+        expect(dashboard.locator('span')).to_have_text(['Model GPT-6.3 Astra','Reasoning Ultra','Speed Automatic'])
+        expect(dashboard).to_be_visible()
+        assert dashboard.evaluate('el => el.getBoundingClientRect().right <= innerWidth')
+    else:
+        expect(dashboard).to_be_hidden()
+    shot('runtime-dashboard')
     page.get_by_role('button', name='Ask Monday').click()
     page.get_by_role('button', name='Which models can I use?').click()
     expect(page.locator('#wState')).to_have_text('thinking')
@@ -264,13 +274,21 @@ def check(browser, width, height, native, shots):
                   'summary':'Checking the models reported for this room.', 'rows':[
                       {'label':'Model catalog', 'detail':'Reading the models available to this conversation.'}]}
     started = time.monotonic()
-    card('working', phase='preparing', summary='Preparing the model catalog.', firstView=first_view)
+    run = {'model':'gpt-6.3-astra','effort':'high','speed':'fast','routed':True}
+    continuity = 'Continued in a new chat. The original is open in Codex.'
+    card('working', phase='preparing', summary='Preparing the model catalog.', firstView=first_view,
+         continuity=continuity, **run)
     expect(page.locator('#sceneWait')).to_be_hidden()
     expect(page.locator('#firstRoomTitle')).to_be_visible(timeout=2000)
     assert time.monotonic() - started < 2
     expect(page.locator('#firstRoomTitle')).to_have_text('available models')
     expect(page.locator('#roomProgress')).to_have_text('Preparing Codex')
     expect(page.locator('#firstRoomRows li')).to_have_count(1)
+    working = page.get_by_role('group', name='Current Codex request', include_hidden=True)
+    expect(working.locator('span')).to_have_text(['Model GPT-6.3 Astra','Reasoning High','Speed Fast','Auto-selected'])
+    expect(working).to_be_visible()
+    expect(page.locator('#workingRoomContinuity')).to_have_text(continuity)
+    assert working.evaluate('el => el.getBoundingClientRect().right <= innerWidth')
     shot('working')
     provisional = {**first_view,'summary':'An initial thought for the model catalog.', 'provisional':True}
     card('working', phase='working', firstView=provisional)
@@ -292,13 +310,21 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#firstRoomLead')).to_be_empty()
     card('working', model='Private preview fixture', phase='tool', summary='Private project lookup',
          firstView=first_view, answerLead='A private result while the catalog is prepared.')
-    expect(page.locator('#mModel')).to_have_text('Private preview fixture')
+    expect(working).to_be_hidden()
+    expect(page.locator('#workingRoomContinuity')).to_be_hidden()
     expect(page.locator('#wReply')).to_be_empty()
     expect(page.locator('#firstRoomTitle')).to_be_empty()
     expect(page.locator('#roomActivityDetail')).to_be_empty()
     page.evaluate("document.body.classList.remove('privacy')")
     card('catalog', title='available models', summary='Models reported for this room.',
+         continuity=continuity, **run,
          rows=[{'label': f'Model {i}', 'detail': f'Sample model {i}'} for i in range(1, 16)])
+    result = page.get_by_role('group', name='Codex settings for this result', include_hidden=True)
+    expect(result.locator('span')).to_have_text(['Model GPT-6.3 Astra','Reasoning High','Speed Fast','Auto-selected'])
+    expect(page.locator('#resultRoomContinuity')).to_have_text(continuity)
+    expect(page.locator('#workingRoomContinuity')).to_be_empty()
+    if native:
+        expect(dashboard.locator('span')).to_have_text(['Model GPT-6.3 Astra','Reasoning Ultra','Speed Automatic'])
     expect(page.locator('#wReply')).to_be_empty()
     expect(page.locator('#artifactCount')).to_have_text('15 listed')
     size = 6 if width >= 850 else 3
@@ -343,6 +369,7 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#artifactRows li strong')).to_have_text('Type proof')
     assert 'Type proof' not in page.evaluate('JSON.stringify(localStorage)')
     card('answer', tools=['Sample calendar', 'Project notes', 'Project notes'],
+         effort='default', speed='unknown',
          card={'kind': 'checklist', 'title': 'prepare for the shoot', 'summary': 'Three steps before leaving.',
                'rows': [{'label': 'Charge batteries', 'detail': 'Pack the spare.'},
                         {'label': 'Check the shot list', 'detail': 'Confirm the first setup.'},
@@ -359,7 +386,7 @@ def check(browser, width, height, native, shots):
     event({'type': 'panel', 'name': 'artifact_step', 'data': {'step': 2, 'done': True}})
     expect(page.get_by_role('checkbox').nth(1)).to_be_checked()
     expect(page.locator('#roomTools')).to_contain_text('Project notes')
-    expect(page.locator('#artifactKind')).to_contain_text(MODEL)
+    expect(result.locator('span')).to_have_text([f'Model {MODEL}'])
     assert 'prepare for the shoot' not in page.evaluate('JSON.stringify(localStorage)')
     preview_requests = []
     chart_data = page.evaluate("""() => {
@@ -441,6 +468,40 @@ def check(browser, width, height, native, shots):
     page.evaluate("document.body.classList.remove('privacy')")
     if native:
         check_live_visual(page, card, event, commands, shot)
+        quick_run = {'model':'gpt-6.2-sol','effort':'low','speed':'fast','routed':True}
+        card('working', phase='connected', **quick_run)
+        expect(working.locator('span')).to_have_text(['Model GPT-6.2 Sol','Reasoning Low','Speed Fast','Auto-selected'])
+        card('answer', title='what is Framer?',
+             summary='Framer is a visual website builder. You can design and publish a site without writing code.',
+             **quick_run)
+        expect(page.get_by_role('heading', name='what is Framer?')).to_be_visible()
+        expect(result.locator('span')).to_have_text(['Model GPT-6.2 Sol','Reasoning Low','Speed Fast','Auto-selected'])
+        expect(page.locator('#resultRoomContinuity')).to_be_empty()
+        shot('runtime-framer')
+        card('error', title='Room request interrupted', summary='Codex could not connect. Check the connection and try again.')
+        expect(page.get_by_role('heading', name='Room request interrupted')).to_be_visible()
+        expect(page.locator('#artifactSummary')).to_contain_text('Check the connection')
+        event({'type':'state','value':'listening'})
+        expect(page.locator('#wState')).to_have_text('needs attention')
+        shot('runtime-interrupted')
+        page.get_by_role('button', name='Ask again', exact=True).click()
+        expect(page.locator('#askInput')).to_be_focused()
+        page.locator('#askInput').fill('Check room access')
+        page.locator('#askInput').press('Enter')
+        assert {'type':'simulate','utterance':'Hey Monday, Check room access'} in commands
+        card('working', phase='connected', **run)
+        expect(page.locator('#roomProgress')).to_have_text('Codex connected')
+        card('error', title='Room request interrupted', summary='Codex could not finish.')
+        page.get_by_role('button', name='Close out', exact=True).click()
+        expect(page.locator('#veil')).to_be_hidden()
+        assert commands[-1] == {'type':'cancel'}
+        card('answer', title='Late result')
+        event({'type':'dismiss','source':'dashboard'})
+        event({'type':'state','value':'idle'})
+        expect(page.locator('#veil')).to_be_hidden()
+        event({'type':'transcript','text':'Hey Monday, check room access','final':True})
+        card('working', phase='connected', **run)
+        expect(page.locator('#roomProgress')).to_have_text('Codex connected')
     approval('operation-one')
     if not native:
         expect(page.locator('#roomDecisionStatus')).to_contain_text('Open Samuel HQ on this Mac')
@@ -456,7 +517,7 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#roomAllow')).to_be_visible()
     expect(page.locator('#roomDeny')).to_be_visible()
     card('working', model='Approval preview fixture', answerLead='A summary must not replace this approval.')
-    expect(page.locator('#mModel')).to_have_text('Approval preview fixture')
+    expect(working).to_be_hidden()
     expect(page.locator('#roomAllow')).to_be_visible()
     expect(page.locator('#wReply')).to_be_empty()
     assert writes == []
@@ -509,6 +570,7 @@ def check(browser, width, height, native, shots):
     assert len(sockets) >= 2 and commands.count(expected_hello) >= 2
     event({'type':'state','value':'thinking'})
     event({'type':'mic','ok':True})
+    event(settings)
     event(resume)
     expect(page.locator('#roomProgress')).to_have_text('Codex is working')
     expect(page.locator('#roomActivityDetail')).to_have_text('Codex received your request.')

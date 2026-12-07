@@ -225,7 +225,7 @@ body.privacy .booking-summary .privshow{display:block}
 .monday .mic-toggle{border:0;color:var(--dim);padding:0 .65em}
 .monday :is(.mic-toggle,.close-turn)[hidden]{display:none}
 .monday.working .orb,.monday.mic-off .orb{background:var(--accent)}
-.monday:is(.working,.mic-off) :is(.st,.room-model){display:none}
+.monday:is(.working,.mic-off) .st,.monday.working .dashboard-settings{display:none}
 .monday.working .close-turn{border-color:var(--accent)}
 
 .veil{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.86);display:grid;place-items:center;
@@ -316,8 +316,15 @@ body.privacy .purchase-kicker,body.privacy #financeReview,body.privacy #financeR
 .artifact-kicker{display:flex;align-items:center;gap:14px;font-size:clamp(12px,1.04vw,18px);
   font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin:0 0 .6em}
 .artifact-kicker span+span{letter-spacing:0;text-transform:none;color:var(--dim);font-weight:500}
-.room-model{flex:none;color:var(--dim);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.privacy .room-model{display:none}
+.room-settings{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px .95em;color:var(--dim);
+ line-height:1.35;font-size:clamp(12px,.95vw,17px);min-width:0}
+.room-settings[hidden],body.privacy .room-settings{display:none}
+.room-settings > span{white-space:nowrap}
+.room-settings b{color:var(--bone);font-weight:700}
+.room-settings > .room-model{white-space:normal;overflow-wrap:anywhere}
+.dashboard-settings{margin-inline-end:.55em}
+.room-continuity{font-size:clamp(13px,1vw,18px);line-height:1.4;color:var(--dim);margin-top:.45em}
+.room-continuity:empty,body.privacy .room-continuity{display:none}
 .room-provenance{font-size:clamp(14px,1.12vw,20px);line-height:1.45;color:var(--dim);margin-top:1em;
   overflow-wrap:anywhere}
 .room-provenance:empty,.room-decision[hidden],.room-preview[hidden],.room-pages[hidden]{display:none}
@@ -347,7 +354,6 @@ body.privacy .artifact-view.with-preview{display:none}
 .room-decision button{font-size:clamp(15px,1.12vw,20px)}
 .room-decision button:disabled{opacity:.5;cursor:default}
 .room-decision .allow{border-color:var(--accent);color:var(--accent)}
-@media(max-width:650px){.room-model{display:none}}
 .artifact-title{font-size:clamp(28px,3.1vw,54px);font-weight:800;line-height:1.07;letter-spacing:-.045em;overflow-wrap:anywhere}
 .artifact-summary{color:var(--dim);font-size:clamp(16px,1.25vw,22px);margin:.45em 0 0;line-height:1.4}
 .artifact-summary:empty,.artifact-rows:empty{display:none}
@@ -600,10 +606,11 @@ body.privacy .room-current,body.privacy .room-queue ol{display:none}
 .first-room-view .reply{margin-top:.45em;max-width:54ch}
 .wake.has-first-view .heard,.wake:not(.has-reply) .heard,.wake.has-first-view #wReply{display:none}
 @media(min-width:850px){.first-room-view .artifact-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.room-artifact-head{position:relative;margin-bottom:14px}
+.room-artifact-head{position:relative;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px clamp(12px,1.3vw,25px);margin-bottom:14px}
 .room-artifact-head:has(.room-history:not([hidden])){padding-inline-end:clamp(122px,8.8vw,170px)}
 .board-deck .room-artifact-head .artifact-kicker{margin:0}
 .room-artifact-head:has(.room-history:not([hidden])) #artifactKind{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-artifact-head .room-continuity{flex-basis:100%;margin:0}
 .room-history{display:flex;gap:5px;align-items:center;position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%)}
 .room-history[hidden],.room-chart[hidden]{display:none}
 .room-history-counter{min-width:4ch;color:var(--dim);font-size:clamp(13px,.98vw,18px);text-align:center;
@@ -672,10 +679,9 @@ body:not(.privacy) .wake:not(.composing) .answer-body:has(.with-visual){padding:
 .with-visual .room-preview{margin:0}
 .with-visual .room-preview iframe{background:var(--ground);border:0;border-radius:0}
 .with-visual :is(.artifact-kicker,.artifact-title,.artifact-summary,#roomCaption){display:none}
-.with-visual .room-artifact-head:has(.room-history[hidden]){display:none}
-.with-visual .room-artifact-head:has(.room-history:not([hidden])){display:flex;justify-content:flex-end;
- margin:0;padding-inline:clamp(6px,1.2vw,30px);border-bottom:var(--border)}
-.with-visual .room-history{position:static;transform:none}
+.with-visual .room-artifact-head:not(:has(.room-history:not([hidden]),.room-settings:not([hidden]),.room-continuity:not(:empty))){display:none}
+.with-visual .room-artifact-head{min-height:32px;padding:5px clamp(6px,1.2vw,30px);margin:0;border-bottom:var(--border)}
+.with-visual .room-artifact-head:has(.room-history:not([hidden])){min-height:44px;padding-inline-end:clamp(122px,8.8vw,170px)}
 .room-preview iframe:focus{outline:2px solid var(--accent);outline-offset:-2px}
 .with-skills-visual #roomCaption{display:block;margin:0;padding:.38em clamp(6px,1.2vw,30px);border-top:var(--border)}
 .with-skills-visual #roomCaption::before{content:"↓";color:var(--accent);margin-right:.55em}
@@ -732,7 +738,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
  .scene-controls #sceneHome{padding:0 13px}
  .room-filters,.room-filters:has(#roomSkillStatusLabel[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
  .room-filters label:first-child,.room-filters:has(#roomSkillStatusLabel[hidden]) label{grid-column:1/-1}
- .monday{gap:7px}.monday :is(.close-turn,.mic-toggle){padding:0 6px}
+ .monday{gap:7px;flex-wrap:wrap}.monday :is(.close-turn,.mic-toggle){padding:0 6px}
+ .monday .tx{flex:1 1 0;min-width:0}
+ .dashboard-settings{flex-basis:100%;order:-1;margin:0 0 2px}
+ body:not(.privacy):has(.dashboard-settings:not([hidden])):not(:has(.monday.working)) .wb{margin-bottom:90px}
+ body:not(.privacy) .monday:has(.dashboard-settings:not([hidden])) .tx[data-idle-tip]{display:none}
+ body:not(.privacy) .monday:has(.dashboard-settings:not([hidden])) .tx[data-idle-tip] + .hint + #mSaved{margin-inline-start:auto}
  .monday.working .mic-toggle{display:none}
  .monday.mic-off .ask-btn{padding:0 6px}.monday.mic-off .tx{white-space:normal}
  .turn-activity:has(.room-queue:not([hidden])){grid-template-columns:1fr}
@@ -903,9 +914,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
     <section class="turn-activity" id="turnActivity" aria-label="Room activity" hidden>
       <div class="turn-main">
         <div class="turn-head"><strong class="scene-progress" id="roomProgress" role="status"></strong>
-          <span class="room-elapsed" id="roomElapsed" role="timer"></span></div>
+          <span class="room-elapsed" id="roomElapsed" role="timer"></span>
+          <div class="room-settings" id="workingRoomSettings" role="group" aria-label="Current Codex request" hidden></div>
+        </div>
         <p class="room-current" id="roomCurrentText"></p>
         <p class="turn-meta" id="roomActivityDetail"></p>
+        <p class="room-continuity" id="workingRoomContinuity"></p>
         <p class="turn-meta" id="roomLocalNotice" role="status"></p>
         <p class="turn-meta" id="roomMessageReceipt" role="status"></p>
       </div>
@@ -991,6 +1005,8 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
       <section class="artifact-view" id="artifactView" hidden aria-labelledby="artifactTitle">
         <div class="room-artifact-head">
           <div class="artifact-kicker"><span id="artifactKind"></span><span id="artifactCount"></span></div>
+          <div class="room-settings" id="resultRoomSettings" role="group" aria-label="Codex settings for this result" hidden></div>
+          <p class="room-continuity" id="resultRoomContinuity"></p>
           <nav class="room-history" id="roomHistory" aria-label="Result history" tabindex="-1" hidden>
             <button type="button" id="roomResultPrevious" aria-label="Previous result"><span aria-hidden="true"></span></button>
             <span class="room-history-counter" id="roomHistoryCounter" aria-hidden="true"></span><span class="scene-sr" id="roomHistoryReadout" role="status"></span>
@@ -1054,7 +1070,7 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
 <div class="monday connecting" id="monday">
   <span class="orb"></span>
   <span class="st" id="mState">voice</span>
-  <span class="room-model" id="mModel" hidden></span>
+  <div class="room-settings dashboard-settings" id="dashboardRoomSettings" role="group" aria-label="Default Codex room settings" hidden></div>
   <span class="tx idle" id="mText" role="status">Connecting to Monday</span>
   <span class="hint" id="mHint"></span>
   <button class="ask-btn saved-btn" id="mSaved" type="button">Saved</button>
@@ -2222,13 +2238,14 @@ function paintStatus() {
   var online = !!ws && ws.readyState === 1;
   var updating = roomUpdate?.running === true;
   var waiting = answerPending || roomPhase === 'waiting' || updating;
+  var interrupted = $('artifactView').dataset.roomError === 'true';
   var timedMute = mutedUntil > Date.now();
   var handsFree = !micDisabled && micAvailable === true && !timedMute;
   $('wakeMute').hidden = !handsFree || composing || waiting;
   $('wakeType').hidden = composing || updating ||
     (typeof roomDecisionPending === 'function' && roomDecisionPending());
-  $('wakeType').textContent = waiting ? 'Ask a follow-up' : 'Ask another';
-  var homeLabel = answerPending || updating ? 'Close out' : 'Dashboard';
+  $('wakeType').textContent = waiting ? 'Ask a follow-up' : interrupted ? 'Ask again' : 'Ask another';
+  var homeLabel = answerPending || updating || interrupted ? 'Close out' : 'Dashboard';
   $('sceneHomeLabel').textContent = homeLabel;
   $('wakeTouchHint').textContent = composing && $('wake').classList.contains('asking-alongside') ?
     'Tap Cancel to close the follow-up.' : 'Tap ' + homeLabel + ' to return to the board.';
@@ -2286,6 +2303,7 @@ function paintStatus() {
   $('monday').className = 'monday ' + state;
   $('mState').textContent = LABEL[state] || state;
   if ($('mText').textContent !== text) $('mText').textContent = text;
+  $('mText').toggleAttribute('data-idle-tip', text === 'Say “Hey Monday”');
   $('mText').className = 'tx' + (['idle','down','muted','mic-off'].includes(state) ? ' idle' : '');
   $('mHint').textContent = hint;
   $('mAsk').textContent = answerPending ? 'Ask a follow-up' : 'Ask Monday';
@@ -2300,11 +2318,13 @@ function setMonday(state) {
   if (typeof roomDecisionPending === 'function' && roomDecisionPending()) return;
   if (roomPhase === 'waiting' || answerPending || roomUpdate?.running) return;
   var hasAnswer = hasRoomAnswer();
+  var interrupted = $('artifactView').dataset.roomError === 'true';
   if (state === 'idle' || state === 'down') {
     if (!$('veil').classList.contains('show')) return;
     if (!hideDeadline) hideDeadline = Date.now() + (hasAnswer ? 45000 : 1400);
-    $('wState').textContent = hasAnswer ? 'on screen' : (LABEL[state] || state);
-    $('wakeHint').textContent = micAvailable === true ? 'Say “Hey Monday, close out” to return to the board.' :
+    $('wState').textContent = interrupted ? 'needs attention' : hasAnswer ? 'on screen' : (LABEL[state] || state);
+    $('wakeHint').textContent = interrupted ? 'Ask again or press Escape to close out.' :
+      micAvailable === true ? 'Say “Hey Monday, close out” to return to the board.' :
       'Press Escape to return to the board.';
     if (typeof roomPageHint === 'function') roomPageHint(state);
     clearTimeout(hideTimer);
@@ -2313,10 +2333,12 @@ function setMonday(state) {
   }
   hideDeadline = 0;
   clearTimeout(hideTimer);
-  $('wState').textContent = state === 'listening' && micAvailable === false ? (hasAnswer ? 'on screen' : 'ready') : LABEL[state] || state;
+  $('wState').textContent = interrupted ? 'needs attention' :
+    state === 'listening' && micAvailable === false ? (hasAnswer ? 'on screen' : 'ready') : LABEL[state] || state;
   $('wakeHint').textContent = state === 'listening' && hasAnswer
     ? 'Ask a follow-up, or say “close out”.' : 'Say “close out” to return to the board.';
   if (micAvailable !== true) $('wakeHint').textContent = 'Press Escape to return to the board.';
+  if (interrupted) $('wakeHint').textContent = 'Ask again or press Escape to close out.';
   if (typeof roomPageHint === 'function') roomPageHint(state);
   if (hasAnswer) displayWake();
 }
@@ -2352,6 +2374,7 @@ function beginQuestion(text, accepted = false) {
     roomLocalNotice = '';
   }
   if (!answerPending) {
+    if ($('artifactView').dataset.roomError) clearAnswer();
     if (roomUpdate?.id) dismissedRoomUpdateId = roomUpdate.id;
     roomUpdate = null;
     roomMessageReceipt = '';
@@ -2407,6 +2430,7 @@ function finishRoomWait() {
   roomActiveQuestion = '';
   clearTimeout(roomLocalNoticeTimer);
   roomActivityLabel = roomActivityDetail = roomLocalNotice = roomListeningNotice = '';
+  if (typeof clearWorkingCodexSettings === 'function') clearWorkingCodexSettings();
   $('roomCompanion').hidden = true;
   $('sceneWait').hidden = true;
   paintStatus();
@@ -2954,6 +2978,10 @@ function connectMonday() {
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (!m || typeof m.type !== 'string') return;
     if (m.type === 'room_reload') { reloadNativeRoom(m.id); return; }
+    if (m.type === 'room_settings' || (m.type === 'panel' && m.name === 'room_settings')) {
+      if (nativeRoomToken()) paintCodexSettings('dashboardRoomSettings',m.data);
+      return;
+    }
     if (m.type === 'panel' && m.name === 'room_update') {
       if (nativeRoomToken()) receiveRoomUpdate(m.data);
       return;
@@ -3037,7 +3065,7 @@ function connectMonday() {
   ws.onclose = function () {
     clearTimeout(handshakeTimer);
     if (socket !== ws) return;
-    $('mModel').textContent = ''; $('mModel').hidden = true;
+    paintCodexSettings('dashboardRoomSettings',null);
     micAvailable = null;
     ignoreSceneResult = true;
     awaitingDashboardDismiss = reopenedAfterClose = false;

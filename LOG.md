@@ -1,5 +1,11 @@
 # LOG, hq-tv
 
+## 2026-12-07, visible reasoning effort and interrupted room
+
+Samuel wanted the actual effort visible after a slow definition. The native board receives model, reasoning effort and speed separately. The footer shows defaults. Working and completed results use per-request fields including automatic routing and continuity. A failed request presents Ask again and Close out. A narrow-width review caught a cropped wake tip. The redundant tip now hides at that width.
+
+The TV worker and independent reviewer checked rendered layouts. Lead reviewed the corrected [small dashboard](docs/reviews/room-voice/runtime-dashboard-390.png), [Framer answer](docs/reviews/room-voice/runtime-framer-1920.png) and [interrupted state](docs/reviews/room-voice/runtime-interrupted-1920.png). These are synthetic WebKit screens. Tested at 1920, 1280 and 390 pixels, including reduced motion and browser restrictions. The actual native app showed Astra Ultra Fast at rest and Sol Low Fast during a routed response. See [tests](docs/reviews/room-voice/effort-tests.txt) and [source hashes](docs/reviews/room-voice/effort.sha256).
+
 ## 2026-12-07, native Codex visual results
 
 Codex and the TV worker kept the existing room. Complete fields update the visible rows in place. Signed bars preserve units, source precision and zero. Reconnecting restores the chart, follow-up and distinct listening cue. An offline Privacy selection requests a history clear at the next native handshake. See [sources and attribution](docs/visual-runtime-sources.md).
