@@ -44,7 +44,7 @@ extension NSScreen {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
     private var window: KioskWindow!
     private var webView: WKWebView!
     private var statusItem: NSStatusItem!
@@ -127,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
+        webView.uiDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
 
         let screen = targetScreen()
@@ -321,6 +322,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    // Studio authentication belongs to the owner's usual browser. Keep the
+    // board and alarm running in the original window.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if navigationAction.navigationType == .linkActivated,
+           let url = navigationAction.request.url,
+           url.absoluteString == "https://217pm.org/studio/" {
+            NSWorkspace.shared.open(url)
+        }
+        return nil
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {

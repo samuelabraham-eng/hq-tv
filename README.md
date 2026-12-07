@@ -1,17 +1,36 @@
 # hq-tv
 
 The Samuel HQ dashboard for a TV, an iPad, a phone, or a monitor. The current production
-surface is `TV13-live-board.html`. It is served by `home-server/boardd`, which curates a
+surface is `TV14-board.html`. It is served by `home-server/boardd`, which curates a
 small JSON view from Samuel HQ and exposes the alarm contract. Monday connects directly to
 the page over her local websocket.
 
-- `TV13-live-board.html` is the live board and has no build step.
+- `TV14-board.html` is the default board at `/` and has no build step. `TV13-live-board.html` is available by name for older setups.
 - `index.html` is the earlier standalone dashboard and alarm prototype.
 - The private brain is never served as a directory. `boardd` returns only the fields the
   board knows how to display.
 - The locked noir design in `DESIGN-LOCK.md` applies to the live surface.
 - `app-bundle/SamuelHQ.swift` is the native macOS shell installed as `Samuel HQ.app`.
   It starts the local services and hosts the board in a real AppKit window.
+
+## 217PM bookings and recent work
+
+The opening tile polls the local board service at `/api/217pm-bookings` every minute
+and when the window comes back into view. It shows new inquiries, the next confirmed
+shoot in Eastern time, and when the private studio last answered. Open studio uses
+the normal browser for owner sign-in. A failed or stale read hides the booking counts.
+Privacy hides the shoot date, title, inquiry type and recent project details.
+
+Systems & projects and Idea Lab open the existing Mac workspaces through
+`POST /api/open-workspace`. They get a tile when spending data is unavailable.
+Recent updates uses dated notes from the HQ feed in place of the recurring-charge
+tile when its money source is missing or stale. Both money tiles return when their
+source has current data.
+
+The fixture checks in `tests/bookings_browser.py` cover desktop, small laptop and phone
+sizes in Chrome and WebKit. Run them with the Monday daemon's Python environment
+after installing the Playwright WebKit browser. The checks use intercepted browser
+requests and sample records, including for the studio and workspace buttons.
 
 ## Live-board verification
 

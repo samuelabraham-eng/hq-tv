@@ -94,3 +94,12 @@ stuff when monday doesnt work correctly and i dont want to say close out"*.
 
 Final verification: 59 tests passed; boss reviewed the updated fullscreen
 Chrome TV render. Microphone unavailable is shown honestly.
+
+
+## 2026-12-07 | 217PM bookings on the opening screen
+
+- Updated the TV14 tile board served at the local board root. The first tile separates inquiries that need replies from the next confirmed shoot. It shows the last verified read, refreshes every minute and hides counts when the source is stale or offline. The native shell hands studio sign-in to the default browser.
+- Privacy mode hides shoot details, inquiry categories and project feed notes. No booking details are persisted in the browser. Confirmations, changes and cancellations still happen in the owner studio.
+- Added buttons for the systems catalog and Idea Lab. When bank data is missing or stale, those buttons and the most recent dated project updates use its two tile slots. Other feeds report missing coverage without claiming everything is up to date.
+- Verified the maintained local board on the M5 showed a live studio read with zero new inquiries, zero upcoming confirmed shoots, four dated project updates and both workspace actions. The private booking service came from the production studio through boardd. No customer record or notification was created for the check.
+- All 59 source tests passed. The new browser fixtures cover six browser and viewport combinations, including loss and recovery, privacy, Eastern time on a Pacific Mac, workspace success and failure, and reopening a tab. Swift typechecking passed.

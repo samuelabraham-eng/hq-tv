@@ -103,6 +103,50 @@ body.privacy .privshow{display:inline}
 .sub{font-size:clamp(9.5px,min(1.02vw,2.1vh),17px);color:var(--dim);font-weight:500;line-height:1.3}
 .t.calm{opacity:.62}
 
+@media (min-width:1101px){
+  .grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+  #tBookings,#tNeed,#tSys{grid-column:span 6}
+  #tConn,#tSpend,#tWorkspaces{grid-column:span 3}
+  #tToday,#tAlerts,#tMoney,#tUpdates{grid-column:span 4}
+}
+.t[hidden]{display:none}
+.booking-head,.board-links{display:flex;align-items:center;gap:.9rem}
+.booking-head{justify-content:space-between}
+.board-links{margin-left:auto;flex-shrink:0}
+#tWorkspaces .board-tools,#tWorkspaces .board-links{margin-left:0;display:grid;align-content:start;justify-content:start;justify-items:start}
+#tWorkspaces .board-links{gap:.3em}
+#tWorkspaces .board-link{font-size:clamp(14px,1.3vw,20px)}
+#tWorkspaces>.sub{margin-top:auto}
+.board-link{color:var(--accent);font-size:clamp(12px,1vw,16px);font-weight:700;
+  text-decoration:underline;text-underline-offset:.2em;white-space:nowrap}
+button.board-link{font-family:inherit;background:transparent;border:0;cursor:pointer;padding:4px 0}
+.board-tools{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:3px 12px;margin-left:auto}
+#workspaceNotice{font-size:12px;color:var(--accent)}
+#workspaceNotice:empty{display:none}
+.update-list{min-height:0;overflow:auto;overscroll-behavior:contain}
+.update-list article+article{padding-top:.5em;margin-top:.5em;border-top:var(--border)}
+.update-list h3{font-size:clamp(12px,1vw,16px);font-weight:700;overflow-wrap:anywhere}
+.update-list time{font-size:clamp(11px,.85vw,14px);font-weight:500;color:var(--dim);margin-left:.5em}
+.update-list p{font-size:clamp(12px,1vw,16px);line-height:1.45;margin-top:.15em;overflow-wrap:anywhere}
+.board-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.booking-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1vw;flex:1;align-content:center}
+.booking-summary[hidden],#bookingProblem[hidden]{display:none}
+.booking-summary>div+div{border-left:var(--border);padding-left:1vw}
+.booking-summary h3{font-size:clamp(11px,1vw,16px);font-weight:500;color:var(--dim)}
+.booking-value{font-size:clamp(16px,min(1.8vw,3.4vh),29px);font-weight:700;line-height:1.14;letter-spacing:-.03em;margin:.18em 0}
+.booking-summary .sub{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.booking-summary .privshow{display:none}
+body.privacy .booking-summary .privhide{display:none}
+body.privacy .booking-summary .privshow{display:block}
+#bookingStamp{font-size:clamp(10px,.85vw,14px)}
+#tBookings[data-state="stale"] #bookingStamp,#tBookings[data-state="unavailable"] #bookingStamp{color:var(--accent)}
+@media (max-width:1100px){
+  #tBookings{padding:12px 14px;gap:6px}
+  .booking-summary{gap:12px}
+  .booking-summary>div+div{padding-left:12px}
+  .booking-summary h3,#bookingStamp{font-size:12px}
+  .booking-value{font-size:20px}
+}
 /* the one thing allowed to move. it only moves when it changes. */
 @keyframes settle{0%{opacity:0;transform:translateY(.6vw)}100%{opacity:1;transform:none}}
 .t.gold .mid,.t.gold .sub{animation:settle .5s ease-out}
@@ -294,6 +338,28 @@ body.privacy .privshow{display:inline}
 
   <section class="grid">
 
+    <section class="t w2" id="tBookings" aria-labelledby="bookingLabel">
+      <div class="booking-head">
+        <h2 class="lab" id="bookingLabel">217PM BOOKINGS</h2>
+        <a class="board-link" href="https://217pm.org/studio/" target="_blank" rel="noopener noreferrer">Open studio <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="booking-summary" id="bookingSummary" hidden>
+        <div>
+          <h3>Inquiries</h3>
+          <p class="booking-value" id="bookingInquiries"></p>
+          <p class="sub privhide" id="bookingLatest"></p>
+        </div>
+        <div>
+          <h3>Next confirmed shoot</h3>
+          <p class="booking-value privhide" id="bookingShoot"></p>
+          <p class="sub privhide" id="bookingTitle"></p>
+          <p class="sub privshow" id="bookingPrivate"></p>
+        </div>
+      </div>
+      <p class="mid" id="bookingProblem">Checking the studio</p>
+      <p class="sub" id="bookingStamp" role="status"></p>
+    </section>
+
     <!-- The one tile allowed to be gold. It carries the single most urgent
          thing across every system, or says plainly that nothing needs him.
          Never a list: a list of urgent things is not an urgent thing. -->
@@ -303,27 +369,27 @@ body.privacy .privshow{display:inline}
       <div class="sub" id="needSub">&nbsp;</div>
     </div>
 
+    <div class="t w2" id="tSys">
+      <div class="lab">SYSTEMS</div>
+      <div class="sysgrid" id="sysGrid"></div>
+    </div>
+
     <div class="t" id="tConn">
       <div class="lab">CONNECTIONS</div>
       <div class="big" id="connBig">&middot;</div>
       <div class="sub" id="connSub">checking</div>
     </div>
 
+    <section class="t" id="tWorkspaces" hidden>
+      <h2 class="lab">WORKSPACES</h2>
+      <div id="workspaceSlot"></div>
+      <p class="sub" id="workspaceMoneyStatus"></p>
+    </section>
+
     <div class="t" id="tSpend">
       <div class="lab">SPENT THIS MONTH</div>
       <div class="big moneyline"><span class="privhide" id="spendBig">&middot;</span><span class="privshow hidden-amt">••••</span></div>
       <div class="sub" id="spendSub">waiting for the money feed</div>
-    </div>
-
-    <div class="t w2" id="tSys">
-      <div class="lab">SYSTEMS</div>
-      <div class="sysgrid" id="sysGrid"></div>
-    </div>
-
-    <div class="t w2" id="tMoney">
-      <div class="lab" id="moneyLab">MONEY OUT, EVERY MONTH</div>
-      <div class="rows" id="moneyRows"></div>
-      <div class="sub" id="moneySub">&nbsp;</div>
     </div>
 
     <div class="t w2" id="tToday">
@@ -336,11 +402,31 @@ body.privacy .privshow{display:inline}
       <div class="rows" id="alertRows"></div>
     </div>
 
+    <section class="t w2" id="tUpdates" aria-labelledby="updatesLabel" hidden>
+      <h2 class="lab" id="updatesLabel">RECENT UPDATES</h2>
+      <div class="update-list privhide" id="updateList" tabindex="0" aria-label="Recent project updates"></div>
+      <p class="sub privshow">Project details hidden</p>
+    </section>
+
+    <div class="t w2" id="tMoney">
+      <div class="lab" id="moneyLab">MONEY OUT, EVERY MONTH</div>
+      <div class="rows" id="moneyRows"></div>
+      <div class="sub" id="moneySub">&nbsp;</div>
+    </div>
+
   </section>
 
   <div class="wb">
     <div class="wlabel">NOW WORKING</div>
-    <div class="items" id="wbItems"></div>
+    <div class="items privhide" id="wbItems"></div>
+    <span class="sub privshow">Work details hidden</span>
+    <div class="board-tools" id="boardTools">
+      <nav class="board-links" aria-label="HQ tools">
+        <button class="board-link" type="button" data-workspace="systems">Systems &amp; projects</button>
+        <button class="board-link" type="button" data-workspace="ideas">Idea Lab</button>
+      </nav>
+      <span id="workspaceNotice" role="status"></span>
+    </div>
     <div id="bar">
       <button id="privBtn" type="button">privacy</button>
       <button id="themeBtn" type="button">theme: noir</button>
@@ -756,7 +842,7 @@ function renderConnections(c) {
   var tile = $('tConn');
   if (!c || !c.rows || !c.rows.length) {
     tile.className = 't';
-    $('connBig').textContent = '?';
+    $('connBig').textContent = 'Unchecked';
     $('connSub').textContent = (c && c.headline) || 'probe has not run';
     return null;
   }
@@ -790,7 +876,10 @@ function markConnectionsUnreachable() {
 // Order is deliberate: a dead credential outranks a struggling system, because
 // a credential only he can fix will still be dead tomorrow, while a system in
 // attention is usually the machine already working on it.
-function renderNeedsYou(worstConn, systems, moneyBlock) {
+var lastNeedInputs = null;
+var pendingInquiryCount = null;
+
+function renderNeedsYou(worstConn, systems, moneyBlock, today) {
   var tile = $('tNeed'), lab = $('needLab'), mid = $('needMid'), sub = $('needSub');
   var down = (systems || []).filter(function (s) { return SYS_DOWN.indexOf(s.state) >= 0; });
   var att = (systems || []).filter(function (s) { return s.state === 'attention'; });
@@ -800,6 +889,12 @@ function renderNeedsYou(worstConn, systems, moneyBlock) {
     lab.textContent = 'NEEDS YOU';
     mid.textContent = worstConn.headline || (worstConn.label + ' needs you');
     sub.textContent = worstConn.action || 'sign back in so this stops guessing';
+    return;
+  }
+  if (pendingInquiryCount > 0) {
+    lab.textContent = 'NEEDS YOU';
+    mid.textContent = 'Reply to ' + (pendingInquiryCount === 1 ? 'the studio inquiry' : 'studio inquiries');
+    sub.textContent = 'Open the 217PM studio to follow up.';
     return;
   }
   if (down.length) {
@@ -821,10 +916,18 @@ function renderNeedsYou(worstConn, systems, moneyBlock) {
     sub.textContent = att.length > 1 ? (att.length - 1) + ' more in attention' : 'nothing else is asking';
     return;
   }
+  var next = today && today.school_next && today.school_next[0];
+  if (next && next.item) {
+    tile.className = 't w2';
+    lab.textContent = 'NEXT SCHOOL DEADLINE';
+    mid.textContent = next.item;
+    sub.textContent = [next.course, dayLabel(next.date)].filter(Boolean).join(' · ');
+    return;
+  }
   tile.className = 't w2 calm';
   lab.textContent = 'NEEDS YOU';
-  mid.textContent = 'nothing';
-  sub.textContent = 'every login proven, every system green';
+  mid.textContent = 'No action reported';
+  sub.textContent = 'Check Connections for feed coverage.';
 }
 
 function renderSystems(systems) {
@@ -980,14 +1083,14 @@ function renderToday(t) {
               turo.start ? dayLabel(String(turo.start).slice(0, 10)) : '');
     }
   }
-  if (!el.children.length) tileRow(el, 'nothing scheduled', '', 'dim');
+  if (!el.children.length) tileRow(el, 'no upcoming items reported', '', 'dim');
 }
 
 function renderAlerts(alerts) {
   var el = $('alertRows');
   el.innerHTML = '';
   if (!alerts || !alerts.length) {
-    tileRow(el, 'nothing needs you right now', '', 'dim');
+    tileRow(el, 'no alerts reported', '', 'dim');
     return;
   }
   alerts.slice(0, 4).forEach(function (a) {
@@ -1015,17 +1118,79 @@ function renderLanes(lanes) {
   });
 }
 
+var updateRevision;
+function renderUpdates(updates, moneyData) {
+  var entries = Array.isArray(updates) ? updates.slice(0, 4) : [];
+  var missingMoney = !moneyData || ['unknown','stale'].includes(moneyData.state);
+  $('tSpend').hidden = missingMoney;
+  $('tWorkspaces').hidden = !missingMoney;
+  var tools = $('boardTools');
+  if (missingMoney && tools.parentNode !== $('workspaceSlot')) $('workspaceSlot').append(tools);
+  if (!missingMoney && tools.parentNode === $('workspaceSlot')) $('bar').before(tools);
+  if (missingMoney) {
+    $('workspaceMoneyStatus').textContent = moneyData && moneyData.state === 'stale'
+      ? 'Spending data is stale.' : 'Spending data unavailable.';
+  }
+  var show = entries.length > 0 && missingMoney;
+  $('tUpdates').hidden = !show;
+  $('tMoney').hidden = show;
+  if (!show) return;
+  var list = $('updateList');
+  // Keep the reader's scroll position when the board polls between updates.
+  var key = JSON.stringify(entries);
+  if (updateRevision === key) return;
+  updateRevision = key;
+  list.replaceChildren();
+  entries.forEach(function (entry) {
+    var item = document.createElement('article'), heading = document.createElement('h3');
+    var stamp = document.createElement('time'), note = document.createElement('p');
+    var date = String(entry.time || '');
+    heading.textContent = entry.project;
+    stamp.textContent = date.slice(5, 16).replace('T', ' ');
+    stamp.dateTime = date.replace(' ', 'T');
+    note.textContent = entry.note;
+    heading.appendChild(stamp);
+    item.append(heading, note);
+    list.appendChild(item);
+  });
+}
+
+document.querySelectorAll('button[data-workspace]').forEach(function (button) {
+  button.addEventListener('click', async function () {
+    button.disabled = true;
+    var name = button.textContent.trim();
+    var notice = $('workspaceNotice');
+    notice.textContent = 'Opening ' + name + '…';
+    try {
+      var response = await fetch('/api/open-workspace', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({workspace:button.dataset.workspace})
+      });
+      var result = await expectJson(response);
+      if (!result.opened) throw new Error('Open failed');
+      notice.textContent = name + ' opened.';
+    } catch (error) {
+      notice.textContent = 'Could not open ' + name + ' on this Mac. Try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+});
+
 function renderBoard(d) {
   var worstConn = renderConnections(d.connections);
   renderSystems(d.systems);
   renderMoney(d.money);
-  renderNeedsYou(worstConn, d.systems, d.money);
+  renderUpdates(d.updates, d.money);
+  lastNeedInputs = [worstConn, d.systems, d.money, d.today];
+  renderNeedsYou(...lastNeedInputs);
   renderToday(d.today);
   renderAlerts(d.alerts);
   renderLanes(d.lanes);
 
   var gen = d.generated ? String(d.generated).replace('T', ' ').slice(0, 16) : 'unknown';
   lastBoardUpdate = gen;
+  $('stamp').className = 'stamp';
   $('stamp').textContent = 'board ' + gen;
 }
 
@@ -1071,6 +1236,78 @@ function expectJson(r) {
   return r.json();
 }
 
+// These dates are the studio's Eastern wall clock. Format their components
+// together so a Mac set to a different timezone still shows the booked time.
+function shootTime(shoot) {
+  var date = new Date(shoot.date + 'T' + shoot.start + ':00Z');
+  if (Number.isNaN(date.getTime())) return 'See studio for time';
+  var day = date.toLocaleDateString('en-US', {month:'short', day:'numeric', timeZone:'UTC'});
+  var time = date.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', timeZone:'UTC'});
+  return day + ' · ' + time + ' ET';
+}
+
+function studioStamp(iso) {
+  var date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric',
+    minute:'2-digit', timeZone:'America/New_York'}) + ' ET';
+}
+
+function renderBookings(data) {
+  var valid = data && data.state === 'live' && studioStamp(data.checkedAt)
+    && Number.isInteger(data.newCount) && data.newCount >= 0
+    && Number.isInteger(data.upcomingCount) && data.upcomingCount >= 0
+    && Array.isArray(data.inquiries) && Array.isArray(data.shoots);
+  var state = valid ? 'live' : data && data.state === 'stale' ? 'stale' : 'unavailable';
+  pendingInquiryCount = valid ? data.newCount : null;
+  if (lastNeedInputs) renderNeedsYou(...lastNeedInputs);
+  $('tBookings').dataset.state = state;
+  $('bookingSummary').hidden = !valid;
+  $('bookingProblem').hidden = Boolean(valid);
+  if (!valid) {
+    var last = data && studioStamp(data.checkedAt);
+    $('bookingProblem').textContent = state === 'stale' ? 'Studio update delayed' : 'Studio feed unavailable';
+    $('bookingStamp').textContent = last ? 'Last verified ' + last : 'Open the studio to check bookings.';
+    return;
+  }
+
+  var inquiry = data.inquiries[0];
+  $('bookingInquiries').textContent = data.newCount ? data.newCount + ' to reply to' : 'All caught up';
+  $('bookingLatest').textContent = inquiry ? 'Newest: ' + (inquiry.projectType || 'Project inquiry') : '';
+  var shoot = data.shoots[0];
+  $('bookingShoot').textContent = shoot ? shootTime(shoot) : data.upcomingCount ? 'See studio for details' : 'None scheduled';
+  var more = data.upcomingCount > 1 ? ' · +' + (data.upcomingCount - 1) + ' more' : '';
+  $('bookingTitle').textContent = shoot ? (shoot.title || 'Confirmed shoot') + more : '';
+  $('bookingPrivate').textContent = data.upcomingCount ? data.upcomingCount + ' confirmed' : 'None scheduled';
+  $('bookingStamp').textContent = 'Checked ' + studioStamp(data.checkedAt);
+}
+
+var readingBookings = false;
+async function pollBookings() {
+  if (readingBookings) return;
+  if (!['127.0.0.1','localhost','[::1]'].includes(location.hostname)) {
+    renderBookings(null);
+    return;
+  }
+  readingBookings = true;
+  var controller = new AbortController();
+  var timeout = setTimeout(function () { controller.abort(); }, 12000);
+  try {
+    var response = await fetch('/api/217pm-bookings', {cache:'no-store', signal:controller.signal});
+    renderBookings(await expectJson(response));
+  } catch (error) {
+    renderBookings(null);
+  } finally {
+    clearTimeout(timeout);
+    readingBookings = false;
+  }
+}
+pollBookings();
+setInterval(pollBookings, 60000);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) pollBookings();
+});
+
 function poll() {
   fetch('/api/board', { cache: 'no-store' })
     .then(expectJson)
@@ -1081,6 +1318,11 @@ function poll() {
         : 'board unreachable';
       $('stamp').className = 'stamp stale';
       markConnectionsUnreachable();
+      lastNeedInputs = null;
+      $('tNeed').className = 't w2';
+      $('needLab').textContent = 'HQ STATUS';
+      $('needMid').textContent = 'Board update unavailable';
+      $('needSub').textContent = 'Check each feed for its last verified time.';
     });
   fetch('/api/alarm', { cache: 'no-store' })
     .then(expectJson)

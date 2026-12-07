@@ -36,8 +36,10 @@ def verify_page(browser, name, viewport):
     assert page.locator("h1").inner_text() == "samuel hq"
     # TV14 is a tile board. Every zone is a tile, and losing one in a reskin is
     # exactly the kind of silent regression a screenshot pass would wave through.
-    for tile in ("tNeed", "tConn", "tSpend", "tSys", "tMoney", "tToday", "tAlerts"):
+    for tile in ("tNeed", "tConn", "tBookings", "tSys", "tToday", "tAlerts"):
         assert page.locator(f"#{tile}").is_visible(), tile
+    assert page.locator("#tSpend").is_visible() != page.locator("#tWorkspaces").is_visible()
+    assert page.locator("#tMoney").is_visible() != page.locator("#tUpdates").is_visible()
     assert page.locator("#monday").is_visible()
     assert page.locator("#alarm").is_visible()
     # nine since the disk row landed (2026-09-21): both outages that year began
@@ -85,7 +87,7 @@ def verify_page(browser, name, viewport):
     # Privacy, checked in a real browser because it is the one feature whose
     # failure mode is his bank figures sitting on a TV in a filmed room. The
     # amounts must go and the merchant names must stay.
-    if name == "tv-1080":
+    if name == "tv-1080" and page.locator("#tSpend").is_visible():
         amounts_before = page.locator("#tSpend .privhide").inner_text()
         assert amounts_before.strip(), "spend tile had no amount to hide"
         merchants_before = page.locator("#moneyRows .nm").all_inner_texts()
