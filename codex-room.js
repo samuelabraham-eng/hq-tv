@@ -2,6 +2,7 @@
 'use strict';
 
 let roomRequest = null, roomCatalog = null, roomPreviewFetch = null, roomLeadVisible = false;
+let firstRoomFingerprint = '', roomDraft = null;
 const endedRoomRequests = new Map();
 
 function roomText(value, limit = 1000) {
@@ -10,6 +11,10 @@ function roomText(value, limit = 1000) {
 
 function codexDecisionPending() {
   return !!roomRequest && Date.now() < roomRequest.expires;
+}
+
+function roomDecisionPending() {
+  return codexDecisionPending() || !!roomDraft;
 }
 
 function endRoomRequest() {
@@ -24,6 +29,10 @@ function endRoomRequest() {
 function resetCodexRoom() {
   endRoomRequest();
   roomLeadVisible = false;
+  firstRoomFingerprint = '';
+  $('firstRoomView').hidden = true;
+  $('wake').classList.remove('has-first-view');
+  for (const id of ['firstRoomState','firstRoomTitle','firstRoomSummary','firstRoomLead','firstRoomRows']) $(id).replaceChildren();
   roomCatalog = null;
   $('roomFilters').hidden = true;
   $('roomSkillSearch').value = '';
@@ -112,8 +121,14 @@ async function displayRoomDocument(preview, figure, caption) {
 
 // Privacy may be toggled from another board control while a turn is visible.
 new MutationObserver(() => {
+  paintStatus();
   if (!document.body.classList.contains('privacy')) return;
-  if (roomLeadVisible) clearAnswer();
+  closeRoomDraft();
+  $('roomOpening').textContent = '';
+  roomActivityDetail = '';
+  roomMessageReceipt = '';
+  paintStatus();
+  if (roomLeadVisible || !$('firstRoomView').hidden) clearAnswer();
   else if (!$('artifactView').hidden) {
     if (answerPending) clearAnswer();
     else artifactSurface();
@@ -124,6 +139,162 @@ function requestExpiry(value) {
   if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
   return typeof value === 'string' ? Date.parse(value) : NaN;
 }
+
+function changeDraftVisibility(draft, visible) {
+  if (draft.seen === visible) return;
+  if (sendMonday({type:visible ? 'message_draft_seen' : 'message_draft_hidden', draftId:draft.id})) {
+    draft.seen = visible;
+  }
+}
+
+function closeRoomDraft() {
+  if (!roomDraft) return;
+  const draft = roomDraft;
+  roomDraft = null;
+  clearTimeout(draft.timer);
+  changeDraftVisibility(draft,false);
+  $('roomDraft').hidden = true;
+  $('wake').classList.remove('has-message-draft');
+  $('roomDraftTo').value = $('roomDraftBody').value = '';
+  $('roomDraftRecipients').replaceChildren();
+  $('roomDraftStatus').textContent = '';
+  paintStatus();
+}
+
+function draftEdited(draft) {
+  return $('roomDraftTo').value !== draft.to || $('roomDraftBody').value !== draft.body;
+}
+
+function paintDraftControls() {
+  if (!roomDraft) return;
+  const draft = roomDraft;
+  const dirty = draftEdited(draft);
+  const visible = !document.hidden && !document.body.classList.contains('privacy') &&
+    $('veil').classList.contains('show') && !$('roomDraft').hidden && !composing;
+  if (!visible || dirty) changeDraftVisibility(draft,false);
+  $('roomDraftSend').hidden = !draft.canSend;
+  $('roomDraftSend').disabled = !draft.seen || !visible || draft.busy || dirty;
+  $('roomDraftUpdate').disabled = !dirty || draft.busy || !$('roomDraftTo').value.trim() || !$('roomDraftBody').value.trim();
+  $('roomDraftDiscard').disabled = draft.busy;
+  $('roomDraftTo').readOnly = $('roomDraftBody').readOnly = draft.busy;
+  if (visible && !dirty && !draft.seen && !draft.busy && !draft.painting) {
+    draft.painting = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (roomDraft !== draft) return;
+      draft.painting = false;
+      if (document.hidden || document.body.classList.contains('privacy') || draftEdited(draft) ||
+          !$('roomDraft').getClientRects().length || !$('veil').classList.contains('show') || Date.now() >= draft.expires) return;
+      changeDraftVisibility(draft,true);
+      $('roomDraftSend').disabled = !draft.seen || draft.busy;
+    }));
+  }
+}
+
+function showMessageDraft(data) {
+  if (!nativeRoomToken()) return;
+  if (document.body.classList.contains('privacy')) {
+    if (data.duringTask !== true) finishRoomWait();
+    return;
+  }
+  const id = roomText(data.draftId,160), expires = requestExpiry(data.expiresAt);
+  if (!id || !Number.isFinite(expires) || Date.now() >= expires || roomDraft?.id === id) return;
+  const recipients = Array.isArray(data.recipients) ? data.recipients.map(recipient => ({
+    label:roomText(recipient?.label,800), address:roomText(recipient?.address,254), status:recipient?.status
+  })).filter(recipient => recipient.label || recipient.address) : [];
+  const to = typeof data.recipientText === 'string' ? data.recipientText : recipients.map(recipient => recipient.address || recipient.label).join(', ');
+  const body = typeof data.body === 'string' ? data.body : '';
+  const edited = roomDraft && !roomDraft.busy && to === roomDraft.to && body === roomDraft.body && draftEdited(roomDraft) ?
+    {to:$('roomDraftTo').value, body:$('roomDraftBody').value} : null;
+  closeRoomDraft();
+  closeComposer();
+  if (data.duringTask !== true) finishRoomWait();
+  const draft = {id, expires, to, body, duringTask:data.duringTask === true,
+    canSend:data.canSend === true && recipients.length > 0 && recipients.length <= 10 && !!body.trim(),
+    seen:false, busy:false, painting:false, timer:null};
+  roomDraft = draft;
+  const statuses = {ready:'Ready', resolving:'Looking up contact', unresolved:'Contact not found', unavailable:'Contacts unavailable', ambiguous:'More than one match'};
+  $('roomDraftRecipients').replaceChildren();
+  for (const recipient of recipients) {
+    appendText($('roomDraftRecipients'),'li','',[
+      recipient.label || recipient.address,
+      recipient.address && recipient.address !== recipient.label ? recipient.address : '',
+      Object.hasOwn(statuses,recipient.status) ? statuses[recipient.status] : ''
+    ].filter(Boolean).join(' · '));
+  }
+  $('roomDraftSummary').textContent = roomText(data.summary,240) || (recipients.length > 1 ? 'Each recipient gets a separate iMessage.' : '');
+  $('roomDraftTo').value = edited ? edited.to : to;
+  $('roomDraftBody').value = edited ? edited.body : body;
+  $('roomDraftStatus').textContent = recipients.some(recipient => ['unresolved','ambiguous','unavailable'].includes(recipient.status)) ?
+    'Edit the To field with a phone number or email, then update the draft.' : '';
+  $('roomDraft').hidden = false;
+  $('wake').classList.add('has-message-draft');
+  $('answerBody').scrollTop = 0;
+  showWorkingRoom();
+  paintStatus();
+  paintDraftControls();
+  draft.timer = setTimeout(() => {
+    if (roomDraft !== draft) return;
+    closeRoomDraft();
+    showMessageReceipt({kind:'status',duringTask:draft.duringTask,summary:'Draft expired. Ask Monday to draft it again.'});
+  }, Math.min(expires - Date.now(),2147483647));
+}
+
+function submitRoomDraft(decision) {
+  const draft = roomDraft;
+  if (!draft || !nativeRoomToken() || document.body.classList.contains('privacy') || draft.busy || Date.now() >= draft.expires) return;
+  let message;
+  if (decision === 'edit') {
+    const recipientText = $('roomDraftTo').value.trim(), body = $('roomDraftBody').value;
+    if (!draftEdited(draft) || !recipientText || !body.trim()) return;
+    message = {type:'message_draft_edit',draftId:draft.id,recipientText,body};
+  } else {
+    if (decision === 'send' && (!draft.canSend || !draft.seen || draftEdited(draft) || document.hidden)) return;
+    message = {type:'message_draft_decision',draftId:draft.id,decision};
+  }
+  if (!sendMonday(message)) {
+    $('roomDraftStatus').textContent = 'Monday is offline. Reconnect to review a new draft.';
+    return;
+  }
+  draft.busy = true;
+  $('roomDraftStatus').textContent = {send:'Sending message…', discard:'Discarding draft…', edit:'Updating draft…'}[decision];
+  paintDraftControls();
+}
+
+function showMessageReceipt(data) {
+  if (!nativeRoomToken()) return;
+  const id = roomText(data.draftId,160);
+  if (id && roomDraft?.id !== id) {
+    if (data.kind === 'error' && !document.body.classList.contains('privacy')) showDetachedMessageNotice();
+    return;
+  }
+  if (ignoreSceneResult) return;
+  const summary = roomText(data.summary,540) || roomText(data.title,120);
+  if (data.messagePending === true && roomDraft) {
+    roomDraft.busy = true;
+    $('roomDraftStatus').textContent = summary;
+    paintDraftControls();
+    return;
+  }
+  closeRoomDraft();
+  if (document.body.classList.contains('privacy')) {
+    if (data.duringTask !== true) finishRoomWait();
+    return;
+  }
+  if (!summary) return;
+  if (data.duringTask === true) {
+    setRoomReceipt(summary);
+    return;
+  }
+  finishRoomWait();
+  clearAnswer();
+  showRoomReply(summary);
+}
+
+for (const id of ['roomDraftTo','roomDraftBody']) $(id).addEventListener('input',paintDraftControls);
+$('roomDraft').addEventListener('submit',event => { event.preventDefault(); submitRoomDraft('edit'); });
+$('roomDraftSend').addEventListener('click',() => submitRoomDraft('send'));
+$('roomDraftDiscard').addEventListener('click',() => submitRoomDraft('discard'));
+document.addEventListener('visibilitychange',paintDraftControls);
 
 function requestFinished(message) {
   endRoomRequest();
@@ -308,10 +479,52 @@ function paintRoomDetails(details, label) {
   displayRoomPreview(details.preview);
 }
 
+function paintFirstRoomView(view, lead) {
+  if (document.body.classList.contains('privacy')) return;
+  const title = roomText(view?.title,90);
+  if (!title) {
+    if (lead && !$('firstRoomView').hidden) {
+      if ($('firstRoomState').textContent) {
+        $('firstRoomState').textContent = '';
+        $('firstRoomSummary').textContent = '';
+      }
+      if ($('firstRoomLead').textContent !== lead) $('firstRoomLead').textContent = lead;
+    } else if (lead && (!roomLeadVisible || $('wReply').textContent !== lead)) {
+      showRoomReply(lead,true);
+      roomLeadVisible = true;
+    }
+    return;
+  }
+  const summary = roomText(view.summary,320);
+  const rows = Array.isArray(view.rows) ? view.rows.slice(0,6).map(row => ({
+    label:roomText(row?.label,72), detail:roomText(row?.detail,220)
+  })).filter(row => row.label) : [];
+  const provisional = view.provisional === true;
+  const fingerprint = JSON.stringify({title, summary, rows, lead, provisional});
+  if (fingerprint === firstRoomFingerprint) return;
+  if ($('firstRoomView').hidden) clearAnswer();
+  firstRoomFingerprint = fingerprint;
+  $('firstRoomState').textContent = provisional && !lead ? 'Preliminary answer' : '';
+  $('firstRoomTitle').textContent = title;
+  $('firstRoomSummary').textContent = summary === lead || (provisional && lead) ? '' : summary;
+  if ($('firstRoomLead').textContent !== lead) $('firstRoomLead').textContent = lead;
+  const list = $('firstRoomRows');
+  list.replaceChildren();
+  for (const row of rows) {
+    const li = appendText(list,'li','artifact-item','');
+    appendText(li,'strong','',row.label);
+    appendText(li,'span','artifact-detail',row.detail);
+  }
+  $('firstRoomView').hidden = false;
+  $('wake').classList.add('has-first-view');
+}
+
 function showCodexRoom(data) {
   const states = {working:'Working', catalog:'Catalog', answer:'Answer', approval:'Approval',
     error:'Error', status:'Status'};
-  if (!data || !Object.hasOwn(states,data.kind)) return;
+  if (!data) return;
+  if (data.kind === 'message_draft') { showMessageDraft(data); return; }
+  if (!Object.hasOwn(states,data.kind)) return;
   if (data.kind === 'approval' && roomRequest && roomRequest.id === data.requestId) return;
   browsingSaved = false;
   const model = roomText(data.model, 120);
@@ -323,17 +536,22 @@ function showCodexRoom(data) {
   if (data.kind === 'working') {
     if (roomPhase === 'ready' || roomPhase === 'waiting') return;
     const lead = roomText(data.answerLead,600);
-    if (lead && roomRequest) return;
+    if ((lead || data.firstView || data.phase) && data.approvalResolved !== true && codexDecisionPending()) return;
     if (roomRequest) {
       endRoomRequest();
       $('roomDecision').hidden = true;
       $('roomDecisionActions').hidden = true;
     }
     showAnswerPending();
-    if (lead && !document.body.classList.contains('privacy') &&
-        (!roomLeadVisible || $('wReply').textContent !== lead)) {
-      showRoomReply(lead,true);
-      roomLeadVisible = true;
+    const phases = {preparing:'Preparing Codex', connected:'Codex connected', working:'Codex is working',
+      tool:'Codex is using a tool', answering:'Answer coming in'};
+    const knownPhase = Object.hasOwn(phases,data.phase);
+    setRoomActivity(knownPhase ? phases[data.phase] : 'Codex is working',
+      knownPhase && !document.body.classList.contains('privacy') ? roomText(data.summary,160) : '');
+    if (!keepFollowupAnswer) paintFirstRoomView(data.firstView,lead);
+    if (knownPhase || data.firstView || lead) {
+      if (!hasRoomAnswer() && !document.body.classList.contains('privacy')) $('roomOpening').textContent = questionText;
+      showWorkingRoom();
     }
     return;
   }

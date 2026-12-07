@@ -72,3 +72,5 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - Progress. “The user, me, doesn't know what's going on” when the only visible sign is “Monday is working.” Show actual activity and a visible result in HQ.
 - Voice. “Then I started giving it commands on top of that and stopped listening.” Keep follow-ups and quick controls usable during the longer operation.
 - Clock. “I want you to update Samuel Abraham Monday so that it shows a number instead of the words.” Show digits on the TV.
+
+- Message review. “Send X, Y, and Z a text saying this, this, and this. Draft it first.” Show the actual recipients and exact text before an explicit send decision. Dictated names or words can be wrong. Leave corrections visible before sending.

@@ -31,7 +31,9 @@ def check(browser, width, height, shots, reduced=False):
         # post-render callback separately. No connector latency is simulated here.
         return page.evaluate("""async message => {
           const start = performance.now();
-          ws.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(message)}));
+          for (const item of [].concat(message)) {
+            ws.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(item)}));
+          }
           const updated = performance.now();
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           return {domMs:Math.round(updated-start),frameMs:Math.round(performance.now()-start)};
@@ -115,27 +117,93 @@ def check(browser, width, height, shots, reduced=False):
     panel("codex_room", {"kind":"working","summary":"Internal diagnostic detail","tools":["example.tool"]})
     expect(page.locator("#sceneWait")).to_be_hidden()
     expect(page.locator("#veil")).to_be_hidden()
-    expect(page.locator("#mText")).to_have_text("Monday is working…")
+    expect(page.locator("#mText")).to_have_text("Codex is working")
     expect(page.locator("#boardDeck > .grid")).to_be_visible()
     assert "diagnostic" not in page.locator("body").inner_text()
-    shot("room-progress", dashboard=True)
+    first_view = {"kind":"checklist","title":"prepare for the shoot","summary":"Check the gear before leaving.",
+                  "rows":[{"label":"Batteries","detail":"Pack a charged spare."},
+                          {"label":"Memory cards","detail":"Bring a clean card and a spare."},
+                          {"label":"Tripod","detail":"Bring the quick-release plate."}]}
+    progressive = panel("codex_room", {"kind":"working","phase":"tool","firstView":first_view,
+                                         "summary":"Reading the shoot notes."})
+    assert progressive['frameMs'] < 2000
+    expect(page.locator("#roomActivityDetail")).to_have_text("Reading the shoot notes.")
+    expect(page.locator("#firstRoomTitle")).to_be_visible()
+    assert page.locator("#wakeType").evaluate("el => el.getBoundingClientRect().bottom <= innerHeight")
+    shot("room-progress")
+    page.get_by_role("button",name="Ask a follow-up",exact=True).click()
+    expect(page.locator("#firstRoomTitle")).to_be_visible()
+    expect(page.get_by_role("textbox",name="ask a follow-up")).to_be_focused()
+    shot("room-follow-up-entry")
+    page.keyboard.press("Escape")
+    expect(page.locator("#firstRoomTitle")).to_be_visible()
+    expect(page.locator("#askBox")).to_be_hidden()
+    page.get_by_role("button",name="Ask a follow-up",exact=True).click()
+    page.get_by_role("textbox", name="ask a follow-up").fill("Where is the tripod?")
+    page.get_by_role("textbox", name="ask a follow-up").press("Enter")
+    assert {"type":"simulate","utterance":"Hey Monday, Where is the tripod?"} in commands
+    expect(page.locator("#roomQueueText")).to_have_text("Follow-up sent")
+    frame({"type":"transcript","text":"Where is the tripod?","final":True,"duringTask":True})
+    panel("room_followup", {"status":"queued","position":1})
+    expect(page.locator("#roomQueueText")).to_have_text("1 follow-up queued")
+    expect(page.locator("#firstRoomTitle")).to_be_visible()
+    page.clock.set_fixed_time("2026-12-06T10:20:00")
+    frame({"type":"transcript","text":"What time is it?","final":True,"duringTask":True})
+    panel("clock", {"duringTask":True})
+    expect(page.locator("#companionClockDigits")).to_have_text("10:20")
+    expect(page.locator("#firstRoomTitle")).to_be_visible()
+    expect(page.locator("#roomProgress")).to_have_text("Codex is using a tool")
+    expect(page.locator("#roomQueueText")).to_have_text("1 follow-up queued")
+    shot("room-clock-companion")
     panel("codex_room", {"kind":"answer","card":{"kind":"checklist","title":"prepare for the shoot",
           "summary":"Three things to do before you leave.","rows":[
               {"label":"Charge both batteries","detail":"Leave one in the camera and one in the bag."},
               {"label":"Check the memory cards","detail":"Pack a clean card and a spare."},
               {"label":"Pack the tripod","detail":"Bring the quick-release plate."}]}})
     expect(page.locator("#sceneWait")).to_be_hidden()
+    expect(page.locator("#roomCompanion")).to_be_hidden()
     panel("codex_room", {"kind":"working","summary":"Late progress"})
     expect(page.locator("#sceneWait")).to_be_hidden()
     page.get_by_role("checkbox").first.check()
     shot("room-checklist")
+    panel("room_scene", {"scene":"answer","phase":"enter"})
+    panel("room_followup", {"status":"started","position":0})
+    expect(page.locator("#roomProgress")).to_have_text("Follow-up accepted")
+    expect(page.locator("#roomQueueText")).to_be_empty()
+    expect(page.locator("#artifactTitle")).to_be_visible()
+    expect(page.get_by_role("checkbox").first).to_be_checked()
+    panel("codex_room", {"kind":"working","phase":"preparing",
+                         "firstView":{"title":"Your request","summary":"Where is the tripod?"}})
+    panel("codex_room", {"kind":"working","phase":"answering","answerLead":"Looking in the case."})
+    frame({"type":"reply","text":"The tripod is", "partial":True})
+    expect(page.locator("#roomProgress")).to_have_text("Answer coming in")
+    expect(page.locator("#firstRoomView")).to_be_hidden()
+    expect(page.get_by_role("checkbox").first).to_be_checked()
+    shot("room-follow-up")
+    frame({"type":"reply","text":"The tripod is in the studio case."})
+    expect(page.locator("#artifactView")).to_be_hidden()
+    expect(page.locator("#wReply")).to_have_text("The tripod is in the studio case.")
+    # Reproduce a completed answer and a queued title edit in one paint.
+    frame({"type":"transcript","text":"Explain why fog forms.","final":True})
+    panel("room_followup", {"status":"queued","position":1})
+    fog = {"kind":"answer","title":"Why fog forms","summary":"Water vapor condenses into tiny droplets.","rows":[]}
+    frame([
+        {"type":"panel","name":"codex_room","data":{"kind":"answer","card":fog}},
+        {"type":"panel","name":"room_scene","data":{"scene":"answer","phase":"enter"}},
+        {"type":"panel","name":"room_followup","data":{"status":"started","position":0}},
+        {"type":"panel","name":"codex_room","data":{"kind":"working","phase":"preparing",
+         "firstView":{"title":"Your request","summary":"Make the title shorter."}}},
+    ])
+    expect(page.get_by_role("heading",name="Why fog forms")).to_be_visible()
+    expect(page.locator("#roomProgress")).to_have_text("Preparing Codex")
+    shot("queued-edit")
+    panel("codex_room", {"kind":"answer","card":{**fog,"title":"Fog"}})
+    expect(page.locator("#artifactTitle")).to_have_text("Fog")
+    expect(page.locator("#roomProgress")).to_be_empty()
     page.get_by_role("button", name="Ask another").click()
     page.get_by_role("textbox", name="ask Monday").fill("What time is it?")
     page.get_by_role("textbox", name="ask Monday").press("Enter")
-    expect(page.locator("#roomProgress")).to_have_text("Monday is working…")
-    expect(page.locator("#artifactTitle")).to_be_visible()
-    expect(page.get_by_role("checkbox").first).to_be_checked()
-    shot("room-follow-up")
+    expect(page.locator("#roomProgress")).to_have_text("Request sent")
     page.clock.set_fixed_time("2026-12-06T10:20:00")
     panel("clock", {})
     digits = page.locator("#roomClockDigits")
@@ -198,7 +266,8 @@ def check(browser, width, height, shots, reduced=False):
     expect(page.locator("#askBox")).to_be_hidden()
     assert not errors, errors
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    print(json.dumps({"width":width,"reduced":reduced,"recognition":entered,"retry":entered_again,"result":ready}), flush=True)
+    print(json.dumps({"width":width,"reduced":reduced,"recognition":entered,"retry":entered_again,"result":ready,
+                      "progressive":progressive}), flush=True)
     context.close()
 
 

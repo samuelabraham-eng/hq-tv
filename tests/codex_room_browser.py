@@ -92,29 +92,53 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#mText')).to_have_text('Checking microphone')
     expected_hello = {'type': 'hello', 'roomToken': SYNTHETIC_TOKEN} if native else {'type': 'hello'}
     assert any(msg == expected_hello for msg in commands)
+    resume = {'type':'room_resume', 'data':{'phase':'working','summary':'Codex received your request.'}}
+    if not native:
+        event(resume)
+        card('answer', title='Unrequested result')
+        expect(page.locator('#veil')).to_be_hidden()
     assert SYNTHETIC_TOKEN not in page.evaluate('JSON.stringify(localStorage) + document.body.innerText')
     event({'type': 'mic', 'ok': True})
     page.get_by_role('button', name='Ask Monday').click()
     page.get_by_role('button', name='Which models can I use?').click()
     expect(page.locator('#wState')).to_have_text('thinking')
     assert any(m.get('utterance') == 'Hey Monday, Which models can I use?' for m in commands)
-    card('working', title='checking the room models', summary='Reading the models available to this conversation.')
+    first_view = {'kind':'answer', 'title':'available models',
+                  'summary':'Checking the models reported for this room.', 'rows':[
+                      {'label':'Model catalog', 'detail':'Reading the models available to this conversation.'}]}
+    started = time.monotonic()
+    card('working', phase='preparing', summary='Preparing the model catalog.', firstView=first_view)
     expect(page.locator('#sceneWait')).to_be_hidden()
-    expect(page.locator('#veil')).to_be_hidden()
-    expect(page.locator('#mText')).to_have_text('Monday is working…')
-    expect(page.get_by_text('checking the room models')).to_have_count(0)
+    expect(page.locator('#firstRoomTitle')).to_be_visible(timeout=2000)
+    assert time.monotonic() - started < 2
+    expect(page.locator('#firstRoomTitle')).to_have_text('available models')
+    expect(page.locator('#roomProgress')).to_have_text('Preparing Codex')
+    expect(page.locator('#firstRoomRows li')).to_have_count(1)
     shot('working')
-    card('working', answerLead='The room returned 15 models. The catalog is coming next.')
-    expect(page.locator('#wReply')).to_be_visible()
-    expect(page.locator('#wReply')).to_contain_text('The room returned 15 models.')
-    expect(page.locator('#roomProgress')).to_have_text('Monday is working…')
+    provisional = {**first_view,'summary':'An initial thought for the model catalog.', 'provisional':True}
+    card('working', phase='working', firstView=provisional)
+    expect(page.locator('#firstRoomState')).to_have_text('Preliminary answer')
+    card('working', phase='tool', summary='Reading the available models.', tools=['model list'], firstView=first_view)
+    expect(page.locator('#roomProgress')).to_have_text('Codex is using a tool')
+    expect(page.locator('#roomActivityDetail')).to_have_text('Reading the available models.')
+    card('working', phase='answering', firstView=provisional,
+         answerLead='The room returned 15 models. The catalog is coming next.')
+    expect(page.locator('#firstRoomLead')).to_be_visible()
+    expect(page.locator('#firstRoomLead')).to_contain_text('The room returned 15 models.')
+    expect(page.locator('#roomProgress')).to_have_text('Answer coming in')
+    expect(page.locator('#firstRoomState')).to_be_empty()
+    expect(page.locator('#firstRoomSummary')).to_be_empty()
     expect(page.locator('#sceneWait')).to_be_hidden()
     shot('answer-lead')
     page.evaluate("document.body.classList.add('privacy')")
     expect(page.locator('#wReply')).to_be_empty()
-    card('working', model='Private preview fixture', answerLead='A private result while the catalog is prepared.')
+    expect(page.locator('#firstRoomLead')).to_be_empty()
+    card('working', model='Private preview fixture', phase='tool', summary='Private project lookup',
+         firstView=first_view, answerLead='A private result while the catalog is prepared.')
     expect(page.locator('#mModel')).to_have_text('Private preview fixture')
     expect(page.locator('#wReply')).to_be_empty()
+    expect(page.locator('#firstRoomTitle')).to_be_empty()
+    expect(page.locator('#roomActivityDetail')).to_be_empty()
     page.evaluate("document.body.classList.remove('privacy')")
     card('catalog', title='available models', summary='Models reported for this room.',
          rows=[{'label': f'Model {i}', 'detail': f'Sample model {i}'} for i in range(1, 16)])
@@ -233,6 +257,15 @@ def check(browser, width, height, native, shots):
     assert page.frame_locator('#roomPreview iframe').locator('body').evaluate('el => window.ran') is None
     assert not page.locator('body').get_attribute('data-preview-escaped')
     shot('html-preview')
+    # A queued edit can start immediately after the document arrives.
+    event({'type':'panel','name':'room_followup','data':{'status':'queued','position':1}})
+    event({'type':'panel','name':'room_scene','data':{'scene':'answer','phase':'enter'}})
+    event({'type':'panel','name':'room_followup','data':{'status':'started','position':0}})
+    card('working', phase='working', summary='Codex received your request.',
+         firstView={'title':'Your request','summary':'Make the title shorter.'})
+    expect(page.locator('#roomActivityDetail')).to_have_text('Codex received your request.')
+    expect(page.frame_locator('#roomPreview iframe').get_by_role('heading', name='Editing handoff')).to_be_visible()
+    shot('queued-preview')
     page.evaluate("document.body.classList.add('privacy')")
     expect(preview_frame).to_have_count(0)
     page.evaluate("document.body.classList.remove('privacy')")
@@ -241,6 +274,11 @@ def check(browser, width, height, native, shots):
         expect(page.locator('#roomDecisionStatus')).to_contain_text('Open Samuel HQ on this Mac')
         expect(page.locator('#roomAllow')).to_be_hidden()
         assert writes == []
+        card('message_draft', draftId='private-fixture', expiresAt=time.time()+120, canSend=True,
+             body='This draft is native only.', recipients=[{'label':'Sample person','status':'ready'}])
+        expect(page.locator('#roomDraft')).to_be_hidden()
+        expect(page.locator('#roomDraftBody')).to_have_value('')
+        assert not any(msg['type'].startswith('message_draft_') for msg in commands)
         context.close()
         return
     expect(page.locator('#roomAllow')).to_be_visible()
@@ -264,7 +302,10 @@ def check(browser, width, height, native, shots):
     assert writes[-1] == {'requestId': 'operation-two', 'allow': True}
     assert len(writes) == 2
     approval('operation-three')
-    card('working', title='continuing the conversation')
+    card('working', phase='working', firstView=first_view, summary='Awaiting the approved operation.')
+    expect(page.locator('#roomAllow')).to_be_visible()
+    card('working', phase='working', firstView=first_view, approvalResolved=True,
+         summary='Continuing the room request.')
     expect(page.locator('#roomAllow')).to_be_hidden()
     http_status[0] = 409
     approval('server-expired')
@@ -294,6 +335,91 @@ def check(browser, width, height, native, shots):
     first_socket.close()
     page.wait_for_function("document.getElementById('mText').textContent === 'Checking microphone'", timeout=9000)
     assert len(sockets) >= 2 and commands.count(expected_hello) >= 2
+    event({'type':'state','value':'thinking'})
+    event({'type':'mic','ok':True})
+    event(resume)
+    expect(page.locator('#roomProgress')).to_have_text('Codex is working')
+    expect(page.locator('#roomActivityDetail')).to_have_text('Codex received your request.')
+    card('answer', title='Active turn complete', summary='The live answer survived the reload.')
+    expect(page.get_by_role('heading', name='Active turn complete')).to_be_visible()
+    event({'type':'dismiss'})
+    event(resume)
+    card('answer', title='Dismissed answer')
+    expect(page.locator('#veil')).to_be_hidden()
+    event({'type':'transcript','text':'Draft a text message','final':True})
+    recipients = [{'label':'Sample Alex','address':'alex@example.invalid','status':'ready'},
+                  {'label':'Sample Robin','address':'robin@example.invalid','status':'ready'}]
+    card('message_draft', draftId='sample-draft', expiresAt=time.time()+120, canSend=True,
+         body='Let’s meet beside the studio at 4:30.', recipientText='Sample Alex and Sample Robin', recipients=recipients)
+    expect(page.locator('#roomDraftTitle')).to_be_visible()
+    expect(page.locator('#roomDraftRecipients li')).to_have_count(2)
+    expect(page.locator('#roomDraftSummary')).to_have_text('Each recipient gets a separate iMessage.')
+    expect(page.locator('#roomDraftSend')).to_be_enabled()
+    assert {'type':'message_draft_seen', 'draftId':'sample-draft'} in commands
+    shot('message-draft')
+    page.get_by_role('textbox',name='Message',exact=True).fill('Meet beside the studio at 5.')
+    expect(page.locator('#roomDraftSend')).to_be_disabled()
+    expect(page.locator('#roomDraftUpdate')).to_be_enabled()
+    card('message_draft', draftId='resolved-draft', expiresAt=time.time()+120, canSend=True,
+         body='Let’s meet beside the studio at 4:30.', recipientText='Sample Alex and Sample Robin', recipients=recipients)
+    expect(page.get_by_role('textbox',name='Message',exact=True)).to_have_value('Meet beside the studio at 5.')
+    expect(page.locator('#roomDraftSend')).to_be_disabled()
+    assert {'type':'message_draft_seen','draftId':'resolved-draft'} not in commands
+    page.get_by_role('button',name='Update draft').click()
+    assert {'type':'message_draft_hidden', 'draftId':'sample-draft'} in commands
+    assert {'type':'message_draft_edit','draftId':'resolved-draft','body':'Meet beside the studio at 5.',
+            'recipientText':'Sample Alex and Sample Robin'} in commands
+    card('message_draft', draftId='edited-draft', expiresAt=time.time()+120, canSend=True,
+         body='Meet beside the studio at 5.', recipients=recipients)
+    expect(page.locator('#roomDraftSend')).to_be_enabled()
+    page.get_by_role('button',name='Send message').click()
+    expect(page.locator('#roomDraftSend')).to_be_disabled()
+    assert {'type':'message_draft_decision','draftId':'edited-draft','decision':'send'} in commands
+    card('status', messageReceipt=True, messagePending=True, draftId='edited-draft', title='Sending to Messages')
+    expect(page.locator('#roomDraftStatus')).to_have_text('Sending to Messages')
+    expect(page.locator('#roomDraftSend')).to_be_disabled()
+    card('status', messageReceipt=True, draftId='edited-draft', summary='Sent to both sample recipients.')
+    expect(page.locator('#roomDraft')).to_be_hidden()
+    expect(page.locator('#wReply')).to_have_text('Sent to both sample recipients.')
+    event({'type':'transcript','text':'Draft a text message','final':True})
+    card('message_draft', draftId='private-draft', duringTask=True, expiresAt=time.time()+120, canSend=True,
+         body='This is a private draft.', recipients=recipients)
+    expect(page.locator('#roomDraftSend')).to_be_enabled()
+    card('answer', title='codex finished', summary='The prior task finished beneath the message draft.')
+    expect(page.locator('#roomDraft')).to_be_visible()
+    expect(page.locator('#artifactTitle')).to_be_hidden()
+    card('error', messageReceipt=True, draftId='older-draft', summary='Failure for the old private recipient.')
+    expect(page.locator('#roomDraft')).to_be_visible()
+    expect(page.locator('#roomMessageReceipt')).to_have_text('Check Messages for the send result.')
+    assert 'Failure for the old private recipient.' not in page.locator('body').inner_text()
+    page.get_by_role('button',name='Privacy',exact=True).click()
+    expect(page.locator('#roomDraft')).to_be_hidden()
+    expect(page.locator('#roomDraftBody')).to_have_value('')
+    expect(page.locator('#roomDraftRecipients')).to_be_empty()
+    expect(page.locator('#roomMessageReceipt')).to_be_empty()
+    assert {'type':'message_draft_hidden','draftId':'private-draft'} in commands
+    assert 'This is a private draft.' not in page.evaluate('JSON.stringify(localStorage)')
+    event({'type':'transcript','text':'Draft a text message','final':True})
+    expect(page.locator('#roomProgress')).to_have_text('Request accepted')
+    card('message_draft', draftId='suppressed', expiresAt=time.time()+120, canSend=True,
+         body='Hidden while private.', recipients=recipients)
+    expect(page.locator('#roomProgress')).to_be_empty()
+    expect(page.locator('#roomDraftBody')).to_have_value('')
+    assert {'type':'message_draft_seen','draftId':'suppressed'} not in commands
+    event({'type':'transcript','text':'Explain fog','final':True})
+    card('working', phase='working')
+    card('message_draft', draftId='suppressed-concurrent', duringTask=True, expiresAt=time.time()+120,
+         canSend=True, body='Keep working.', recipients=recipients)
+    expect(page.locator('#roomProgress')).to_have_text('Codex is working')
+    page.reload()
+    page.wait_for_function("ws?.readyState === 1")
+    assert page.evaluate("document.body.classList.contains('privacy')")
+    event(resume)
+    card('answer', title='Should remain private')
+    event({'type':'mic','ok':False,'disabled':True})
+    expect(page.locator('#mText')).to_have_text('Microphone off')
+    expect(page.locator('#veil')).to_be_hidden()
+    expect(page.locator('#artifactTitle')).to_be_empty()
     assert not errors, errors
     context.close()
 

@@ -23,6 +23,10 @@ chosen screen and otherwise prefers an attached external display. Reload starts 
 
 | Say | Screen result |
 | --- | --- |
+| “Hey Monday, what time is it?” | A large live clock displays digits. A clock request while Codex works keeps the current result visible. |
+| “Hey Monday, text Alex and Jordan saying I’ll bring the camera. Draft it first.” | A private draft shows each recipient and the exact message. Correct a name, address or wording, then click **Send message** or say **“Hey Monday, send this message”** while that revision is on screen. Multiple recipients get separate iMessages. |
+| “Hey Monday, explain why fog forms.” | A preliminary local explanation can appear while Codex prepares its answer. The activity line follows actual Codex events. |
+| “Hey Monday, make the title shorter.” during a request | Monday acknowledges the follow-up and processes it after the current answer. Up to three follow-ups can wait. |
 | “Hey Monday, what skills do we have installed?” | A searchable native catalog from this Mac’s Codex skills registry. Filter by package or status. |
 | “Open installed-skills.html” after waking Monday | Opens that existing room document inside the dashboard. Generated HTML previews show the authored content and styles in an isolated reader. |
 | “Close out” | Dismisses the current result or cancels an in-flight answer without another wake phrase. |

@@ -260,7 +260,7 @@ body.privacy .booking-summary .privshow{display:block}
 .reply{font-size:clamp(23px,2.25vw,40px);font-weight:500;line-height:1.36;letter-spacing:-.023em;
   white-space:pre-line;overflow-wrap:anywhere}
 .reply:empty,.purchase-view[hidden],.ask-box[hidden],.wake.has-purchases .heard,.wake.has-purchases .reply,
-.wake.composing :is(.heard,.reply,.purchase-view,.artifact-view,.room-pages){display:none}
+.wake.composing:not(.asking-alongside) .answer-body,.wake.composing .room-pages{display:none}
 .wake .foot{margin-top:auto;border-top:var(--border);padding-top:clamp(8px,1.5vh,20px);
   color:var(--dim);font-size:clamp(13px,1.02vw,18px);flex:none}
 .wake .wmute[hidden]{display:none}
@@ -453,13 +453,14 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .scene-controls button,.finance-tabs button,.wake #financeSort{border:0;background:transparent;color:var(--dim);
   font:inherit;cursor:pointer;min-height:44px;padding:0 12px;font-weight:700}
 .scene-controls #sceneHome{border:var(--border);border-radius:30px;color:var(--bone);padding:0 22px}
-#sceneHome span{margin-right:6px;color:var(--accent)}
+#sceneHome span[aria-hidden]{margin-right:6px;color:var(--accent)}
 .scene-controls button:focus-visible,.finance-tabs button:focus-visible,.room-source-details summary:focus-visible{
   outline:2px solid var(--accent);outline-offset:3px}
 .scene-controls [aria-pressed=true]{color:var(--accent)}
 .board-deck>.veil{position:absolute;inset:0;background:var(--ground);padding:0;display:block;z-index:1;
  transition:opacity 200ms var(--scene-ease),transform 220ms var(--scene-ease);transform:translateY(8px)}
 .board-deck>.veil.show{transform:translateY(0)}
+.board-deck>.veil.show:has(.has-message-draft){transition:none}
 .board-deck .wake{width:100%;height:100%;min-height:0;background:transparent;border:0;padding:0;
  gap:0;max-width:none}
 .board-deck .whead{display:none}
@@ -469,8 +470,31 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .board-deck .wake .foot{min-height:44px;padding:4px 0 0;font-size:clamp(12px,1vw,17px);gap:10px}
 .board-deck .wake .foot button{border:0;min-height:40px}
 .board-deck .wake .foot span{flex:1}
-.scene-progress{flex:none;color:var(--accent);font-weight:700;line-height:1.35}
-.scene-progress:empty{display:none}
+.turn-activity{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px clamp(12px,1.25vw,24px);flex:none;
+ padding:clamp(8px,1.2vh,17px) clamp(0px,1.2vw,30px);border-bottom:var(--border);
+ font-size:clamp(14px,1.15vw,22px);line-height:1.35;color:var(--dim)}
+.turn-activity[hidden],.room-companion[hidden],.first-room-view[hidden],body.privacy .first-room-view{display:none}
+.scene-progress{color:var(--accent);font-size:.88em;line-height:1.4;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.scene-progress::before{content:"";display:inline-block;background:currentColor;width:.48em;height:.48em;
+ border-radius:50%;vertical-align:.18em;margin-right:.6em}
+.turn-activity p{flex:1 1 19em;color:var(--bone);overflow-wrap:anywhere}
+.turn-activity :is(strong,p,span):empty{display:none}
+.turn-activity .queue-notice{color:var(--bone);font-size:.9em}
+.room-companion{display:flex;align-items:baseline;gap:.3em;padding:.15em 0 .3em;margin-bottom:.25em;
+ border-bottom:var(--border);color:var(--bone);font-size:clamp(43px,6.5vw,105px);font-weight:800;
+ line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.room-companion small{color:var(--dim);font-size:.3em;letter-spacing:.02em}
+.in-scene:not(:has(.has-message-draft)):has(.room-companion:not([hidden])) .clock{display:none}
+.board-deck .ask-box{flex:none;padding:clamp(14px,2vh,27px) clamp(2px,1.2vw,30px)}
+.wake.composing:not(.asking-alongside) .ask-box{flex:1 1 auto;overflow:auto}
+.asking-alongside .ask-box{padding-block:8px;border-top:var(--border)}
+.asking-alongside .ask-box h2{font-size:clamp(16px,1.3vw,24px);letter-spacing:-.02em}
+.asking-alongside .ask-entry{margin:7px 0 0}.asking-alongside .ask-box p{margin-top:5px}
+.asking-alongside .ask-entry :is(input,button){font-size:clamp(16px,1.12vw,22px)}
+.asking-alongside .ask-box .example{display:none}
+.ask-actions{display:flex;gap:8px;flex:none}
+.board-deck .wake .foot #wakeType{color:var(--accent);border:var(--border);white-space:nowrap;
+ font-weight:700;font-size:clamp(15px,1.16vw,22px);padding:0 16px}
 .in-scene #board{height:100vh;height:100dvh;min-height:0}
 .scene-wait{display:block}
 .scene-wait h2,.board-deck .artifact-title,.board-deck .purchase-title{font-size:clamp(40px,4.8vw,94px);
@@ -545,6 +569,36 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .board-deck .artifact-summary{font-size:clamp(18px,1.55vw,32px);max-width:65ch}
 .board-deck .artifact-item{font-size:clamp(18px,1.52vw,30px)}
 .board-deck .artifact-rows{margin-top:clamp(18px,3vh,38px)}
+.board-deck .answer-body:has(.first-room-view:not([hidden])){padding-top:clamp(15px,3vh,42px)}
+.board-deck .first-room-view .artifact-title{font-size:clamp(34px,4.1vw,77px)}
+.board-deck .first-room-view .artifact-summary{color:var(--bone);max-width:64ch}
+.board-deck .first-room-view .artifact-rows{margin-top:clamp(16px,2.25vh,29px);gap:0 clamp(22px,3vw,58px)}
+.first-room-view .artifact-item{display:block}
+.first-room-view .artifact-detail{font-size:clamp(15px,1.2vw,23px)}
+.first-room-view .reply{margin-top:.45em;max-width:54ch}
+.wake.has-first-view .heard,.wake:not(.has-reply) .heard,.wake.has-first-view #wReply{display:none}
+.room-opening{font-size:clamp(20px,2vw,36px);color:var(--dim);overflow-wrap:anywhere;max-width:52ch}
+.room-opening:empty,body.privacy .room-opening{display:none}
+@media(min-width:850px){.first-room-view .artifact-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.room-draft{max-width:920px;margin-top:clamp(12px,2vh,24px)}
+.room-draft[hidden],body.privacy .room-draft,.room-draft [hidden]{display:none}
+.wake.has-message-draft .answer-body>:not(.room-draft){display:none}
+.board-deck .wake.has-message-draft .answer-body{padding-top:clamp(14px,2.5vh,36px)}
+.room-draft h2{margin-bottom:.25em}
+.room-draft .artifact-summary{margin:0 0 .9em}
+.room-draft .draft-recipients{margin:0 0 10px;padding-left:1.3em;
+ color:var(--bone);font-size:clamp(16px,1.24vw,23px);line-height:1.4;overflow-wrap:anywhere}
+.room-draft label{display:grid;gap:5px;margin:0 0 13px;color:var(--dim);font-size:clamp(16px,1.25vw,23px);font-weight:700}
+.room-draft :is(input,textarea){width:100%;min-width:0;min-height:44px;padding:8px 12px;background:var(--tile);
+ border:var(--border);color:var(--bone);font:inherit;font-weight:500;line-height:1.35}
+.room-draft :is(input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.room-draft textarea{resize:vertical;min-height:4.2em}
+.room-draft .draft-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.room-draft button{font-size:clamp(15px,1.15vw,22px)}
+.room-draft button:disabled{opacity:.55;cursor:default}
+.room-draft #roomDraftSend:not(:disabled),.room-draft #roomDraftUpdate:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.room-draft-status{color:var(--dim);margin-top:10px;font-size:clamp(15px,1.1vw,21px)}
+.room-draft-status:empty{display:none}
 body:not(.privacy) .wake:not(.composing) .answer-body:has(.with-document){display:flex;padding-top:clamp(12px,2vh,28px)}
 body:not(.privacy) .wake:not(.composing) .with-document{display:flex;flex-direction:column;min-height:100%}
 .board-deck .with-document .artifact-kicker{margin-bottom:6px}
@@ -606,7 +660,8 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
  .monday{gap:7px}.monday :is(.close-turn,.mic-toggle){padding:0 6px}
  .monday.working .mic-toggle{display:none}
  .monday.mic-off .ask-btn{padding:0 6px}.monday.mic-off .tx{white-space:normal}
- .scene-progress{font-size:12px}
+ .turn-activity{column-gap:12px}.scene-progress{font-size:12px}
+ .asking-alongside .ask-entry{flex-wrap:wrap}.asking-alongside .ask-entry input{flex-basis:100%}
  .scene-framework{grid-template-columns:1fr;gap:30px;margin-top:14px;padding-top:18px}.scene-card-shapes{width:96px;margin-top:18px}.board-deck .wake .foot{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -651,7 +706,7 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
     </div>
     <nav class="scene-controls" aria-label="Room navigation" hidden>
       <button type="button" id="scenePrivacy" aria-pressed="false">Privacy</button>
-      <button type="button" id="sceneHome"><span aria-hidden="true">←</span> Dashboard</button>
+      <button type="button" id="sceneHome"><span aria-hidden="true">←</span> <span id="sceneHomeLabel">Dashboard</span></button>
     </nav>
   </section>
 
@@ -768,6 +823,11 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
+    <div class="turn-activity" id="turnActivity" role="status" hidden>
+      <strong class="scene-progress" id="roomProgress"></strong>
+      <p id="roomActivityDetail"></p><span class="queue-notice" id="roomQueueText"></span>
+      <p id="roomMessageReceipt"></p>
+    </div>
     <div class="answer-body" id="answerBody" tabindex="0" aria-label="Monday answer">
       <section class="scene-wait" id="sceneWait" aria-live="polite" hidden>
         <div class="finance-heading">
@@ -783,6 +843,28 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
       </section>
       <div class="heard dim" id="wHeard">go ahead</div>
       <div class="reply" id="wReply" aria-live="polite"></div>
+      <div class="room-companion" id="roomCompanion" aria-label="Local time" hidden><span id="companionClockDigits"></span><small id="companionClockPeriod"></small></div>
+      <p class="room-opening" id="roomOpening"></p>
+      <section class="first-room-view" id="firstRoomView" aria-labelledby="firstRoomTitle" hidden>
+        <p class="scene-overline" id="firstRoomState"></p>
+        <h2 class="artifact-title" id="firstRoomTitle"></h2>
+        <p class="artifact-summary" id="firstRoomSummary"></p>
+        <p class="reply" id="firstRoomLead" aria-live="polite"></p>
+        <ul class="artifact-rows" id="firstRoomRows"></ul>
+      </section>
+      <form class="room-draft" id="roomDraft" autocomplete="off" hidden>
+        <h2 class="artifact-title" id="roomDraftTitle">message draft</h2>
+        <p class="artifact-summary" id="roomDraftSummary"></p>
+        <ul class="draft-recipients" id="roomDraftRecipients" aria-label="Draft recipients"></ul>
+        <label for="roomDraftTo">To<input id="roomDraftTo" type="text" maxlength="800" autocomplete="off"></label>
+        <label for="roomDraftBody">Message<textarea id="roomDraftBody" rows="3" maxlength="4000"></textarea></label>
+        <p class="room-draft-status" id="roomDraftStatus" role="status"></p>
+        <div class="draft-actions">
+          <button type="button" id="roomDraftSend" hidden>Send message</button>
+          <button type="submit" id="roomDraftUpdate">Update draft</button>
+          <button type="button" id="roomDraftDiscard">Discard</button>
+        </div>
+      </form>
       <section class="purchase-view" id="purchaseView" hidden aria-labelledby="purchaseTitle">
         <div class="finance-heading">
           <div class="purchase-kicker" id="purchaseKicker"></div>
@@ -839,20 +921,20 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
         </div>
       </section>
       <p class="visual-private">Your answer is hidden while privacy is on.</p>
+    </div>
       <form class="ask-box" id="askBox" hidden>
-        <h2><label for="askInput">ask Monday</label></h2>
-        <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="Ask Codex or Monday…"><button type="submit">Ask</button></div>
+        <h2><label for="askInput" id="askLabel">ask Monday</label></h2>
+        <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="Ask Codex or Monday…"><div class="ask-actions"><button type="button" id="closeComposer" hidden>Cancel</button><button type="submit">Ask</button></div></div>
         <button class="example" id="askModels" type="button">Which models can I use?</button>
         <button class="example" id="askSkills" type="button">Show installed skills</button>
         <button class="example" id="askPurchases" type="button">Show recent card purchases</button>
         <p id="askNotice" role="status"></p>
       </form>
-    </div>
     <nav class="room-pages" id="roomPages" aria-label="Catalog pages" hidden>
       <span id="roomPageLabel" role="status"></span><span id="roomFilterCount" role="status" hidden></span>
       <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
     </nav>
-    <div class="foot"><span id="wakeHint">Press Escape to return to the board.</span><p class="scene-progress" id="roomProgress" role="status"></p><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">Mute 30 min</button></div>
+    <div class="foot"><span id="wakeHint">Press Escape to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">Mute 30 min</button></div>
   </section>
 </div>
   </div>
@@ -896,6 +978,10 @@ function paintClockTime(d) {
   var period = h < 12 ? 'am' : 'pm';
   $('time').textContent = digits;
   $('mer').textContent = period;
+  if (!$('roomCompanion').hidden) {
+    $('companionClockDigits').textContent = digits;
+    $('companionClockPeriod').textContent = period.toUpperCase();
+  }
   if ($('roomClockDigits')) {
     $('roomClockDigits').textContent = digits;
     $('roomClockPeriod').textContent = period.toUpperCase();
@@ -1830,12 +1916,14 @@ function sendMonday(message) {
 }
 
 function clearAnswer() {
+  keepFollowupAnswer = false;
   if (typeof resetCodexRoom === 'function') resetCodexRoom();
   clearFinanceView();
   $('wHeard').textContent = 'go ahead';
   $('wHeard').className = 'heard dim';
   $('wReply').textContent = '';
   $('artifactView').hidden = true;
+  $('roomOpening').textContent = '';
   shownArtifact = null;
   ['artifactKind','artifactCount','artifactTitle','artifactSummary','artifactRows'].forEach(function (id) {
     $(id).replaceChildren();
@@ -1868,6 +1956,8 @@ function displayWake() {
 }
 
 function hideWake() {
+  roomQueueNotice = roomMessageReceipt = '';
+  if (typeof closeRoomDraft === 'function') closeRoomDraft();
   finishRoomWait();
   questionText = '';
   document.body.classList.remove('in-scene');
@@ -1887,10 +1977,8 @@ function hideWake() {
   $('veil').classList.remove('show');
   $('veil').inert = true;
   $('veil').setAttribute('aria-hidden', 'true');
-  composing = false; browsingSaved = false;
-  $('askBox').hidden = true;
-  $('askInput').value = '';
-  $('wake').classList.remove('composing');
+  closeComposer();
+  browsingSaved = false;
   clearAnswer();
   paintStatus();
 }
@@ -1911,19 +1999,31 @@ function muteMonday(minutes) {
 }
 
 function openComposer() {
-  if (answerPending || roomPhase === 'waiting') { closeWake(); }
+  if (typeof roomDecisionPending === 'function' && roomDecisionPending()) return;
   reopenedAfterClose = awaitingDashboardDismiss;
-  if (!hasRoomAnswer()) document.body.dataset.scene = 'compose';
+  var alongside = answerPending || roomPhase === 'waiting';
+  if (!alongside && !hasRoomAnswer()) document.body.dataset.scene = 'compose';
   clearTimeout(hideTimer);
   composing = true; browsingSaved = false;
   $('wake').classList.add('composing');
+  $('wake').classList.toggle('asking-alongside',alongside);
+  $('askLabel').textContent = alongside ? 'ask a follow-up' : 'ask Monday';
+  $('closeComposer').hidden = !alongside;
   $('askBox').hidden = false;
   $('askNotice').textContent = ws && ws.readyState === 1 ? '' : 'Monday is offline. Reconnecting…';
   $('wState').textContent = 'keyboard';
-  $('wakeHint').textContent = 'Press Escape to return to the board.';
+  $('wakeHint').textContent = alongside ? 'Escape closes the follow-up.' : 'Press Escape to return to the board.';
   displayWake();
   paintStatus();
   $('askInput').focus({preventScroll:true});
+}
+
+function closeComposer() {
+  if ($('wake').classList.contains('asking-alongside')) $('wakeHint').textContent = 'Press Escape to return to the board.';
+  composing = false;
+  $('askBox').hidden = true;
+  $('askInput').value = '';
+  $('wake').classList.remove('composing','asking-alongside');
 }
 
 function sendQuestion(text) {
@@ -1938,10 +2038,13 @@ function sendQuestion(text) {
   reopenedAfterClose = awaitingDashboardDismiss;
   ignoreSceneResult = false;
   suppressVeilUntil = 0;
-  composing = false; browsingSaved = false;
-  $('askBox').hidden = true;
-  $('askInput').value = '';
-  $('wake').classList.remove('composing');
+  var followup = answerPending || roomPhase === 'waiting';
+  closeComposer();
+  browsingSaved = false;
+  if (followup) {
+    roomLocalNotice = 'Follow-up sent';
+    paintStatus(); $('wakeType').focus({preventScroll:true}); return;
+  }
   if (!hasRoomAnswer()) hideWake();
   beginQuestion(question);
   if (/^(?:(?:hey +)?monday[ ,]+)?(?:show|open|check) (?:me )?(?:my |the )?(?:finances|(?:recent |imported )?(?:credit )?card purchases)$/i.test(question)) {
@@ -1972,6 +2075,9 @@ $('mMic').addEventListener('click', function () {
 });
 $('mAsk').addEventListener('click', openComposer);
 $('wakeType').addEventListener('click', openComposer);
+$('closeComposer').addEventListener('click', function () {
+  closeComposer(); paintStatus(); $('wakeType').focus({preventScroll:true});
+});
 $('askModels').addEventListener('click', function () { sendQuestion('Which models can I use?'); });
 $('askSkills').addEventListener('click', function () { sendQuestion('Show installed skills'); });
 $('askPurchases').addEventListener('click', function () { sendQuestion('Show my recent credit card purchases'); });
@@ -1985,9 +2091,12 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault(); closeWake(); return;
   }
   if ($('veil').classList.contains('show') && !document.querySelector('dialog[open]')) {
+    if (e.key === 'Escape' && $('wake').classList.contains('asking-alongside')) {
+      e.preventDefault(); $('closeComposer').click(); return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); closeWake(); return; }
     if (e.key === 'Tab' && !$('wakeAlarm').classList.contains('show')) {
-      var targets = Array.from($('board').querySelectorAll('.scene-controls button,#wake button,#wake input,#wake select,#wake iframe,#wake summary,#wake [tabindex="0"]')).filter(function (el) {
+      var targets = Array.from($('board').querySelectorAll('.scene-controls button,#wake button,#wake input,#wake textarea,#wake select,#wake iframe,#wake summary,#wake [tabindex="0"]')).filter(function (el) {
         return !el.disabled && el.getClientRects().length > 0;
       });
       var index = targets.indexOf(document.activeElement);
@@ -2000,21 +2109,32 @@ document.addEventListener('keydown', function (e) {
 
 function paintStatus() {
   var online = !!ws && ws.readyState === 1;
+  var waiting = answerPending || roomPhase === 'waiting';
   var timedMute = mutedUntil > Date.now();
   var handsFree = !micDisabled && micAvailable === true && !timedMute;
-  $('wakeMute').hidden = !handsFree || composing || answerPending;
-  $('wakeType').hidden = composing || answerPending || roomPhase === 'waiting' ||
-    (typeof codexDecisionPending === 'function' && codexDecisionPending());
+  $('wakeMute').hidden = !handsFree || composing || waiting;
+  $('wakeType').hidden = composing ||
+    (typeof roomDecisionPending === 'function' && roomDecisionPending());
+  $('wakeType').textContent = waiting ? 'Ask a follow-up' : 'Ask another';
+  $('sceneHomeLabel').textContent = answerPending ? 'Close out' : 'Dashboard';
   $('mClose').hidden = !answerPending;
-  $('mAsk').hidden = $('mSaved').hidden = answerPending;
+  $('mSaved').hidden = answerPending;
   $('mMic').hidden = !online || micAvailable === null;
   $('mMic').textContent = micDisabled || timedMute ? 'Turn mic on' : 'Turn mic off';
-  var progress = answerPending && !composing ? 'Monday is working…' : '';
+  var privateMode = document.body.classList.contains('privacy');
+  var progress = roomActivityLabel;
+  var detail = privateMode ? '' : roomActivityDetail;
+  var receipt = roomLocalNotice || roomQueueNotice;
+  var messageReceipt = privateMode ? '' : roomMessageReceipt || roomDetachedNotice;
+  $('turnActivity').hidden = !progress && !receipt && !messageReceipt;
   if ($('roomProgress').textContent !== progress) $('roomProgress').textContent = progress;
+  if ($('roomActivityDetail').textContent !== detail) $('roomActivityDetail').textContent = detail;
+  if ($('roomQueueText').textContent !== receipt) $('roomQueueText').textContent = receipt;
+  if ($('roomMessageReceipt').textContent !== messageReceipt) $('roomMessageReceipt').textContent = messageReceipt;
   var state = ignoreSceneResult ? 'idle' : turnState, text = 'Say “Hey Monday”';
   var hint = 'Say “Hey Monday, show my recent card purchases.”';
   if (!online) { state = 'down'; text = 'Monday is offline'; hint = 'Reconnecting…'; }
-  else if (answerPending && !composing) { state = 'working'; text = 'Monday is working…'; hint = ''; }
+  else if (answerPending) { state = 'working'; text = progress || 'Request sent'; hint = receipt; }
   else if (micDisabled) { state = 'mic-off'; text = 'Microphone off'; hint = ''; }
   else if (state === 'idle' && timedMute) {
     state = 'muted'; text = 'Microphone muted for ' + Math.ceil((mutedUntil-Date.now())/60000) + ' more min';
@@ -2024,11 +2144,16 @@ function paintStatus() {
     text = micAvailable === false ? 'Microphone unavailable' : 'Checking microphone';
     hint = 'Ask Monday with the keyboard';
   } else if (state !== 'idle') { text = LABEL[state] || state; hint = 'Say “close out” to return'; }
+  if (roomDetachedNotice && !privateMode) {
+    if (answerPending) hint = roomDetachedNotice;
+    else text = roomDetachedNotice;
+  }
   $('monday').className = 'monday ' + state;
   $('mState').textContent = LABEL[state] || state;
   if ($('mText').textContent !== text) $('mText').textContent = text;
   $('mText').className = 'tx' + (['idle','down','muted','mic-off'].includes(state) ? ' idle' : '');
   $('mHint').textContent = hint;
+  $('mAsk').textContent = answerPending ? 'Ask a follow-up' : 'Ask Monday';
 }
 
 // Retain the answer while speech returns to listening, then give it reading
@@ -2037,7 +2162,7 @@ function setMonday(state) {
   turnState = state;
   paintStatus();
   if (composing || browsingSaved || ignoreSceneResult || Date.now() < suppressVeilUntil) return;
-  if (typeof codexDecisionPending === 'function' && codexDecisionPending()) return;
+  if (typeof roomDecisionPending === 'function' && roomDecisionPending()) return;
   if (roomPhase === 'waiting' || answerPending) return;
   var hasAnswer = hasRoomAnswer();
   if (state === 'idle' || state === 'down') {
@@ -2062,7 +2187,7 @@ function setMonday(state) {
 }
 
 function hasRoomAnswer() {
-  return !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
+  return !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden || !$('firstRoomView').hidden;
 }
 
 function expireAnswer() {
@@ -2079,19 +2204,27 @@ function expireAnswer() {
   hideWake();
 }
 
-function beginQuestion(text) {
+function beginQuestion(text, accepted = false) {
   if (Date.now() < suppressVeilUntil) return;
   if (typeof keepCatalogForSpeech === 'function' && keepCatalogForSpeech(text)) return;
   if (/^(?:hey )?monday[.!? ,]*$/i.test(text.trim())) return;
-  if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
+  if (composing && !$('wake').classList.contains('asking-alongside')) closeComposer();
   browsingSaved = false;
+  if (!answerPending || (accepted && roomActivityLabel === 'Request sent')) {
+    roomActivityLabel = accepted ? 'Request accepted' : 'Request sent';
+    roomActivityDetail = '';
+    roomLocalNotice = '';
+  }
+  if (!answerPending) roomMessageReceipt = '';
   questionText = text;
   stepContext = shownArtifact;
   if (roomPhase !== 'waiting') showAnswerPending();
 }
 
 var roomPhase = '', ignoreSceneResult = true;
-var answerPending = false, questionText = '';
+var answerPending = false, keepFollowupAnswer = false, questionText = '';
+var roomActivityLabel = '', roomActivityDetail = '', roomQueueNotice = '', roomLocalNotice = '';
+var roomMessageReceipt = '', roomDetachedNotice = '', roomDetachedTimer;
 var financeView = 'purchases', financeSection = 'overview', financeOrder = 'date';
 var financeCanSort = false, financeRowCount = 0, financeAccountCount = 0;
 var financeConnection = 'unknown', financeAccountDate = '';
@@ -2108,9 +2241,8 @@ function enterRoomScene(data) {
   document.body.dataset.scene = 'finances';
   roomPhase = 'waiting';
   answerPending = false;
-  composing = false; browsingSaved = false;
-  $('askBox').hidden = true;
-  $('wake').classList.remove('composing');
+  roomActivityLabel = roomActivityDetail = roomLocalNotice = '';
+  closeComposer(); browsingSaved = false;
   $('sceneWaitTitle').textContent = view === 'overview' ? 'your finances' : 'recent card purchases';
   $('sceneWait').hidden = false;
   $('wState').textContent = 'thinking';
@@ -2126,6 +2258,9 @@ function enterRoomScene(data) {
 function finishRoomWait() {
   roomPhase = '';
   answerPending = false;
+  keepFollowupAnswer = false;
+  roomActivityLabel = roomActivityDetail = roomLocalNotice = '';
+  $('roomCompanion').hidden = true;
   $('sceneWait').hidden = true;
   paintStatus();
 }
@@ -2141,7 +2276,49 @@ function showAnswerPending() {
   paintStatus();
 }
 
+function showWorkingRoom() {
+  document.body.dataset.scene = 'answer';
+  var dashboardControl = document.activeElement === $('mClose') || document.activeElement === $('mAsk');
+  displayWake();
+  if (dashboardControl) $('sceneHome').focus({preventScroll:true});
+}
+
+function setRoomActivity(label, detail = '') {
+  roomActivityLabel = label;
+  roomActivityDetail = detail;
+  paintStatus();
+}
+
+function setRoomReceipt(summary) {
+  roomMessageReceipt = summary;
+  paintStatus();
+}
+
+function showDetachedMessageNotice() {
+  roomDetachedNotice = 'Check Messages for the send result.';
+  paintStatus();
+  clearTimeout(roomDetachedTimer);
+  roomDetachedTimer = setTimeout(function () { roomDetachedNotice = ''; paintStatus(); }, 16000);
+}
+
+function receiveRoomFollowup(message) {
+  if (!message || !['queued','full','working','started'].includes(message.status)) return;
+  if (message.status === 'started') {
+    // The next turn can start before WebKit paints the last result. Keep its
+    // live DOM, including preview loads and checklist state, until replacement.
+    keepFollowupAnswer = !$('artifactView').hidden || !!$('wReply').textContent;
+    beginQuestion('', true);
+    setRoomActivity('Follow-up accepted');
+    showWorkingRoom();
+  }
+  var count = Number.isInteger(message.position) ? Math.max(0, Math.min(message.position,3)) : 0;
+  roomLocalNotice = message.status === 'full' ? 'Follow-up queue full. Try again when one finishes.' : '';
+  roomQueueNotice = count ? count + (count === 1 ? ' follow-up queued' : ' follow-ups queued') : '';
+  paintStatus();
+}
+
 function showRoomReply(text, isLead = false) {
+  if (isLead && keepFollowupAnswer) return;
   if (answerPending || roomPhase === 'waiting' || !hasRoomAnswer()) {
     if (!isLead) finishRoomWait();
     clearAnswer();
@@ -2420,7 +2597,7 @@ function artifactSurface() {
   finishRoomWait();
   document.body.dataset.scene = 'answer';
   clearTimeout(hideTimer);
-  if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
+  if (composing && !$('wake').classList.contains('asking-alongside')) closeComposer();
   clearAnswer();
   displayWake();
   $('artifactView').hidden = false;
@@ -2519,7 +2696,7 @@ $('mSaved').addEventListener('click',function () { showShelf(false); $('answerBo
 function connectMonday() {
   try { ws = new WebSocket('ws://127.0.0.1:8765/ws'); } catch (e) { paintStatus(); return schedule(); }
   // A frozen helper can accept TCP without completing the WebSocket handshake.
-  var socket = ws;
+  var socket = ws, canResume = false;
   var handshakeTimer = setTimeout(function () {
     if (socket.readyState === WebSocket.CONNECTING) socket.close();
   }, 5000);
@@ -2528,16 +2705,30 @@ function connectMonday() {
     micAvailable = null; turnState = 'idle'; paintStatus();
     if (composing) $('askNotice').textContent = '';
     var token = nativeRoomToken();
+    canResume = !!token && ignoreSceneResult;
     sendMonday(token ? {type:'hello',roomToken:token} : {type:'hello'});
   };
   ws.onmessage = function (ev) {
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
+    // Only the new socket's handshake may reopen work after a reload.
+    var resume = canResume && m.type === 'room_resume';
+    if (!['state','mic'].includes(m.type)) canResume = false;
+    if (m.type === 'room_resume') {
+      if (!resume || socket !== ws || !ignoreSceneResult || awaitingDashboardDismiss ||
+          Date.now() < suppressVeilUntil || composing || browsingSaved || document.body.classList.contains('privacy') ||
+          !['preparing','connected','working','tool','answering'].includes(m.data?.phase)) return;
+      ignoreSceneResult = false;
+      showCodexRoom({kind:'working',phase:m.data.phase,summary:m.data.summary});
+      return;
+    }
+    if (m.type === 'panel' && m.name === 'codex_room' && m.data?.messageReceipt === true &&
+        ['status','error'].includes(m.data.kind)) { showMessageReceipt(m.data); return; }
     if (awaitingDashboardDismiss && !['state','mic','dismiss'].includes(m.type) &&
         !(m.type === 'panel' && m.name === 'alarm')) return;
     if (m.type === 'state') setMonday(m.value);
     else if (m.type === 'panel' && m.name === 'room_scene' && m.data?.phase === 'enter') {
-      if (!ignoreSceneResult && (answerPending || roomPhase === 'waiting')) enterRoomScene(m.data);
+      if (!ignoreSceneResult && m.data.duringTask !== true && (answerPending || roomPhase === 'waiting' || roomQueueNotice)) enterRoomScene(m.data);
     } else if (m.type === 'panel' && m.name === 'scene_section') {
       if (!ignoreSceneResult && !document.body.classList.contains('privacy') && !$('purchaseView').hidden)
         selectFinanceSection(m.data?.section);
@@ -2548,21 +2739,32 @@ function connectMonday() {
         hideWake();
         return;
       }
+      if (m.duringTask === true) return;
       suppressVeilUntil = 0; ignoreSceneResult = false;
-      beginQuestion(m.text); setMonday('listening');
+      beginQuestion(m.text, true); setMonday('listening');
     } else if (m.type === 'reply' && m.text && Date.now() >= suppressVeilUntil) {
       if (ignoreSceneResult) return;
-      showRoomReply(m.text);
+      showRoomReply(m.text, m.partial === true);
     } else if (m.type === 'mic') {
       micAvailable = !!m.ok;
       micDisabled = m.disabled === true;
       mutedUntil = m.muted_until ? new Date(m.muted_until).getTime() : 0;
       paintStatus();
     } else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
+    else if (m.type === 'panel' && m.name === 'room_followup' && !ignoreSceneResult && Date.now() >= suppressVeilUntil)
+      receiveRoomFollowup(m.data);
     else if (m.type === 'panel' && m.name === 'codex_page' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
     else if (m.type === 'panel' && m.name === 'codex_room' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
-    else if (m.type === 'panel' && ['clock','brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
+    else if (m.type === 'panel' && ['clock','brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) {
+      if (m.name === 'clock' && m.data?.duringTask === true) {
+        roomLocalNotice = '';
+        $('roomCompanion').hidden = false;
+        paintClockTime(new Date());
+        showWorkingRoom();
+        paintStatus();
+      } else showSystemCard(m.name,m.data);
+    }
     else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
     else if (m.type === 'panel' && m.name === 'artifact_step') updateChecklist(m.data);
     else if (m.type === 'panel' && m.name === 'recall' && !ignoreSceneResult) showShelf(true);
@@ -2583,7 +2785,10 @@ function connectMonday() {
     micAvailable = null;
     ignoreSceneResult = true;
     awaitingDashboardDismiss = reopenedAfterClose = false;
-    if (composing) $('askNotice').textContent = 'Monday is offline. Reconnecting…';
+    if (composing && !$('wake').classList.contains('asking-alongside')) {
+      clearAnswer();
+      $('askNotice').textContent = 'Monday is offline. Reconnecting…';
+    }
     else if (!browsingSaved) hideWake();
     turnState = 'idle'; paintStatus(); schedule();
   };

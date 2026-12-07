@@ -153,3 +153,9 @@ While waiting, the board keeps the clock, dashboard or previous answer visible. 
 ## 2026-12-06 | Numeric clock answers
 
 Asking for the time or asking to see the clock opens a live H:MM display with AM or PM. The clock uses the dashboard ticker and closes with the normal dismiss controls.
+
+## 2026-12-06 | First useful screen, queued requests and private draft review
+
+The in-progress view shows a useful local first answer where available, then confirmed Codex activity. A queued revision keeps the prior result visible. A clock check can stay alongside the active request. The native app can rejoin an active Codex run after Reload, with no stale answer, private draft or approval replay.
+
+A message draft draws the original words and recipients immediately. Native-only edit, discard and send controls correspond to the displayed revision. Edits and privacy hide the previously approved view. The 6.3 review caught a clipped recipient address and a same-frame follow-up that replaced the finished result prematurely. Both now have regression coverage. The [720p draft](docs/reviews/room-voice/message-review.png) uses synthetic data. The final installed run verified a numeric clock, a useful local sentence, a queued follow-up, a mid-turn Reload, a signed-in Codex final, a two-recipient draft and its discard.
