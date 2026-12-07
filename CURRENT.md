@@ -5,13 +5,12 @@
 
 > Check prior issues in Samuel HQ with `python3 tools/issues.py --project hq-tv`. Then repeat with task keywords for lessons across projects.
 
-> Check HQ issue records manually.
 | | |
 |---|---|
-| Stamped | 2026-12-06 22:58 |
+| Stamped | 2026-12-07 00:59 |
 | Stamped from | Samuel’s MacBook Pro |
-| Last commit | 2026-12-06 22:53 |
-| Last commit was | Keep results readable through live progress, follow-ups and private message review |
+| Last commit | 2026-12-07 00:50 |
+| Last commit was | Show model, reasoning and speed on the TV and make interrupted requests dismissible |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -33,7 +32,7 @@ Read it before restyling anything. Never restyle outside it.
 
 Newest first. The top entry is almost always the live build.
 
-- `TV14-board.html` · 2026-12-06 22:48
+- `TV14-board.html` · 2026-12-07 00:47
 - `TV13-live-board.html` · 2026-11-25 19:23
 - `index.html` · 2026-11-07 17:07
 - `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
