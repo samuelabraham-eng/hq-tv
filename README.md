@@ -19,10 +19,14 @@ Watch [How Monday works](docs/room-guide/how-monday-works.mp4) for a narrated wa
 
 Open Samuel HQ.app on the host Mac. The native window contains the [local board](http://127.0.0.1:9770/).
 The clock stays on the board between requests. The Mac app remembers an explicitly
-chosen screen and otherwise prefers an attached external display. Its menu includes Reload.
+chosen screen and otherwise prefers an attached external display. Reload starts the board service and checks the voice helper. HQ also checks the helper every 15 seconds while the window stays open. Replies appear on screen by default.
 
 | Say | Screen result |
 | --- | --- |
+| “Hey Monday, what skills do we have installed?” | A searchable native catalog from this Mac’s Codex skills registry. Filter by package or status. |
+| “Open installed-skills.html” after waking Monday | Opens that existing room document inside the dashboard. Generated HTML previews show the authored content and styles in an isolated reader. |
+| “Close out” | Dismisses the current result or cancels an in-flight answer without another wake phrase. |
+| “Just deactivate the mic” | Releases the microphone until you choose **Turn mic on**. The board and typed questions stay available. |
 | “Hey Monday, pull up my finances” | The clock stays in view as the dashboard opens Finances. Overview, Activity and Accounts use the current connector response. |
 | “Hey Monday, show my accounts” | Switch the open Finances scene to Accounts. |
 | “Hey Monday, make a three-step checklist for packing my camera bag” | A Codex checklist. Say “check off step two” while it is open. |
@@ -32,7 +36,6 @@ chosen screen and otherwise prefers an attached external display. Its menu inclu
 | “Hey Monday, check my Gmail inbox” | A temporary sourced card when the connected account answers. |
 | “Hey Monday, which MCPs are connected?” | Configuration and sign-in status, including untested local servers. |
 | “Hey Monday, show my recent credit card purchases” | Up to five posted purchases from linked credit cards in Codex Finances. |
-| “Hey Monday, close out” | Return to the clock and board. |
 
 Ask Monday accepts the same requests with the keyboard. Saved holds general cards on this
 display. Purchase activity and connected-app results are transient. Privacy mode hides
@@ -50,7 +53,7 @@ Private purchase rows stay out of Saved and Codex room conversation history.
 
 ### Talking to Codex
 
-Ask a question, then ask a follow-up in the room conversation. The TV shows the model
+Ask a question, then ask a follow-up in the room conversation. Monday displays replies on screen by default. The clock dashboard or the previous answer stays readable while the next general result is pending. The TV shows the model
 reported by Codex, progress as it arrives and tools reported for that turn. A generated
 image appears with its filename when the local room provides a preview. Try:
 

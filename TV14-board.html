@@ -222,10 +222,11 @@ body.privacy .booking-summary .privshow{display:block}
 .monday .tx{color:var(--bone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .monday .tx.idle{color:var(--dim)}
 .monday .hint{color:var(--dim);flex:0 0 auto}
-.monday .unmute{display:none;background:transparent;border:1px solid var(--accent);color:var(--accent);
-  padding:.25vw .7vw;font-family:inherit;font-size:inherit;font-weight:500;cursor:pointer;border-radius:6px;
-  min-height:32px;touch-action:manipulation}
-.monday.muted .unmute{display:block}
+.monday .mic-toggle{border:0;color:var(--dim);padding:0 .65em}
+.monday :is(.mic-toggle,.close-turn)[hidden]{display:none}
+.monday.working .orb,.monday.mic-off .orb{background:var(--accent)}
+.monday:is(.working,.mic-off) :is(.st,.room-model){display:none}
+.monday.working .close-turn{border-color:var(--accent)}
 
 .veil{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.86);display:grid;place-items:center;
   opacity:0;pointer-events:none;transition:opacity .25s;padding:6vw}
@@ -259,7 +260,7 @@ body.privacy .booking-summary .privshow{display:block}
 .reply{font-size:clamp(23px,2.25vw,40px);font-weight:500;line-height:1.36;letter-spacing:-.023em;
   white-space:pre-line;overflow-wrap:anywhere}
 .reply:empty,.purchase-view[hidden],.ask-box[hidden],.wake.has-purchases .heard,.wake.has-purchases .reply,
-.wake.composing .heard,.wake.composing .reply{display:none}
+.wake.composing :is(.heard,.reply,.purchase-view,.artifact-view,.room-pages){display:none}
 .wake .foot{margin-top:auto;border-top:var(--border);padding-top:clamp(8px,1.5vh,20px);
   color:var(--dim);font-size:clamp(13px,1.02vw,18px);flex:none}
 .wake .wmute[hidden]{display:none}
@@ -320,7 +321,8 @@ body.privacy .room-model{display:none}
 .room-provenance{font-size:clamp(14px,1.12vw,20px);line-height:1.45;color:var(--dim);margin-top:1em;
   overflow-wrap:anywhere}
 .room-provenance:empty,.room-decision[hidden],.room-preview[hidden],.room-pages[hidden]{display:none}
-.room-pages{display:flex;align-items:center;gap:10px;margin-top:.7em;font-size:clamp(14px,1.05vw,19px)}
+.room-pages{display:flex;align-items:center;gap:10px;flex:none;padding:8px clamp(0px,1.2vw,30px);
+ border-top:var(--border);font-size:clamp(14px,1.05vw,19px)}
 .room-pages span{margin-right:auto;color:var(--dim)}
 .room-pages button{font-size:inherit;padding:0 .8em;min-height:36px}
 .room-pages button:disabled{opacity:.35;cursor:default}
@@ -329,6 +331,7 @@ body.privacy .room-model{display:none}
 .room-preview img{display:block;width:100%;height:auto;max-height:min(42vh,430px);object-fit:contain;
   background:var(--ground);border:var(--border)}
 .room-preview figcaption{font-size:clamp(13px,1.04vw,18px);color:var(--dim);overflow-wrap:anywhere;margin-top:.45em}
+.room-preview iframe{display:block;width:100%;height:57vh;min-height:240px;background:var(--bone);border:var(--border);border-radius:4px}
 @media(min-width:850px){
   .artifact-view.with-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:2vw;align-content:center}
   .artifact-view.with-preview>*{grid-column:1}
@@ -466,6 +469,8 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .board-deck .wake .foot{min-height:44px;padding:4px 0 0;font-size:clamp(12px,1vw,17px);gap:10px}
 .board-deck .wake .foot button{border:0;min-height:40px}
 .board-deck .wake .foot span{flex:1}
+.scene-progress{flex:none;color:var(--accent);font-weight:700;line-height:1.35}
+.scene-progress:empty{display:none}
 .in-scene #board{height:100vh;height:100dvh;min-height:0}
 .scene-wait{display:block}
 .scene-wait h2,.board-deck .artifact-title,.board-deck .purchase-title{font-size:clamp(40px,4.8vw,94px);
@@ -492,9 +497,6 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
 .scene-signal i:nth-child(2)::before{animation-delay:-.8s;width:clamp(56px,8vw,145px)}
 .scene-signal i:nth-child(3)::before{animation-delay:-1.5s;width:clamp(34px,4vw,80px)}
 @keyframes room-breathe{from{opacity:.13;transform:translateX(0)}to{opacity:.65;transform:translateX(35%)}}
-body[data-scene=answer] .scene-outline:first-child,body[data-scene=answer] .scene-outline h3{display:none}
-body[data-scene=answer] .scene-framework{display:block}
-body[data-scene=answer] .scene-signal{max-width:min(78ch,90%)}
 .wake:has(.scene-wait:not([hidden])) :is(.heard,.reply){display:none}
 .board-deck .purchase-view{padding:0}
 .finance-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 20px}
@@ -538,6 +540,33 @@ body[data-scene=answer] .scene-signal{max-width:min(78ch,90%)}
 .board-deck .artifact-summary{font-size:clamp(18px,1.55vw,32px);max-width:65ch}
 .board-deck .artifact-item{font-size:clamp(18px,1.52vw,30px)}
 .board-deck .artifact-rows{margin-top:clamp(18px,3vh,38px)}
+body:not(.privacy) .wake:not(.composing) .answer-body:has(.with-document){display:flex;padding-top:clamp(12px,2vh,28px)}
+body:not(.privacy) .wake:not(.composing) .with-document{display:flex;flex-direction:column;min-height:100%}
+.board-deck .with-document .artifact-kicker{margin-bottom:6px}
+.board-deck .with-document .artifact-title{font-size:clamp(28px,3vw,52px);max-width:none;line-height:1.1}
+.board-deck .with-document .artifact-summary{font-size:clamp(16px,1.2vw,22px)}
+.with-document .room-preview{display:flex;flex:1;flex-direction:column;margin:.7em 0 0}
+.with-document .room-preview iframe{flex:1;height:auto;min-height:210px}
+.board-deck .wake:not(.composing) .answer-body:has(.room-skills){padding-top:clamp(16px,2.7vh,32px)}
+.board-deck .artifact-view:has(.room-skills) .artifact-title{font-size:clamp(34px,3.8vw,68px)}
+.room-filters{display:grid;grid-template-columns:minmax(12em,2fr) minmax(10em,1fr) minmax(8em,1fr);
+ gap:clamp(10px,1.25vw,24px);align-items:end;max-width:940px;margin-top:clamp(14px,2.4vh,30px)}
+.room-filters:has(#roomSkillStatusLabel[hidden]){grid-template-columns:minmax(12em,2fr) minmax(10em,1fr)}
+.room-filters[hidden],.room-filters label[hidden]{display:none}
+.room-filters label{display:grid;position:relative;gap:6px;color:var(--dim);min-width:0;font-size:clamp(13px,1vw,18px);font-weight:700}
+.room-filters :is(input,select){font:inherit;font-weight:500;color:var(--bone);width:100%;min-width:0;height:44px;
+ background:var(--tile);border:var(--border);border-radius:4px;padding:7px 10px;color-scheme:dark}
+.room-filters select{appearance:none;padding-right:31px}
+.room-filters label:has(select)::after{content:"";position:absolute;right:13px;bottom:20px;width:7px;height:7px;
+ border:solid var(--dim);border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none}
+.room-filters :is(input,select):focus-visible,.monday .mic-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.board-deck .artifact-rows.room-skills{margin-top:14px;gap:0 clamp(16px,2.7vw,48px)}
+.room-skills .artifact-item{font-size:clamp(17px,1.35vw,26px)}
+.room-skills .artifact-item>div{min-width:0}
+.room-skills :is(strong,.artifact-detail:not(:empty)){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-skill-group{display:block;color:var(--accent);font-size:.64em;font-weight:700;
+ letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+@media(min-width:1250px){.artifact-rows.room-skills{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .room-source-details{margin-top:clamp(14px,2vh,26px);color:var(--dim);font-size:clamp(14px,1.12vw,21px)}
 .room-source-details summary{width:fit-content;cursor:pointer;padding:8px 0}
 .room-source-details .room-provenance{margin:0 0 6px}
@@ -567,6 +596,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
  .finance-summary .purchase-total small{margin-top:4px}
  .finance-summary .purchase-message{margin-top:10px}
  .scene-controls #sceneHome{padding:0 13px}
+ .room-filters,.room-filters:has(#roomSkillStatusLabel[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .room-filters label:first-child,.room-filters:has(#roomSkillStatusLabel[hidden]) label{grid-column:1/-1}
+ .monday{gap:7px}.monday :is(.close-turn,.mic-toggle){padding:0 6px}
+ .monday.working .mic-toggle{display:none}
+ .monday.mic-off .ask-btn{padding:0 6px}.monday.mic-off .tx{white-space:normal}
+ .scene-progress{font-size:12px}
  .scene-framework{grid-template-columns:1fr;gap:30px;margin-top:14px;padding-top:18px}.scene-card-shapes{width:96px;margin-top:18px}.board-deck .wake .foot{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -731,8 +766,8 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
     <div class="answer-body" id="answerBody" tabindex="0" aria-label="Monday answer">
       <section class="scene-wait" id="sceneWait" aria-live="polite" hidden>
         <div class="finance-heading">
-          <p class="scene-overline" id="sceneWaitSource"></p><h2 id="sceneWaitTitle">Monday</h2>
-          <span class="scene-sr" id="sceneWaitCaption"></span>
+          <p class="scene-overline">Finances</p><h2 id="sceneWaitTitle">your finances</h2>
+          <span class="scene-sr">Loading financial information</span>
         </div>
         <div class="scene-framework" aria-hidden="true">
           <div class="scene-outline"><span class="scene-overline">accounts</span>
@@ -782,11 +817,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
         <h2 class="artifact-title" id="artifactTitle"></h2>
         <p class="artifact-summary" id="artifactSummary"></p>
         <figure class="room-preview" id="roomPreview" hidden><figcaption id="roomCaption"></figcaption></figure>
+        <div class="room-filters" id="roomFilters" hidden>
+          <label>Search skills<input id="roomSkillSearch" type="search" placeholder="Search by skill or description" autocomplete="off"></label>
+          <label>Package<select id="roomPackage"></select></label>
+          <label id="roomSkillStatusLabel">Status<select id="roomSkillStatus"></select></label>
+        </div>
         <ul class="artifact-rows" id="artifactRows"></ul>
-        <nav class="room-pages" id="roomPages" aria-label="Catalog pages" hidden>
-          <span id="roomPageLabel" role="status"></span>
-          <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
-        </nav>
         <details class="room-source-details" id="roomSources" hidden><summary>Sources used</summary>
           <p class="room-provenance" id="roomTools"></p></details>
         <div class="room-decision" id="roomDecision" hidden>
@@ -802,11 +838,16 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
         <h2><label for="askInput">ask Monday</label></h2>
         <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="Ask Codex or Monday…"><button type="submit">Ask</button></div>
         <button class="example" id="askModels" type="button">Which models can I use?</button>
+        <button class="example" id="askSkills" type="button">Show installed skills</button>
         <button class="example" id="askPurchases" type="button">Show recent card purchases</button>
         <p id="askNotice" role="status"></p>
       </form>
     </div>
-    <div class="foot"><span id="wakeHint">Say “close out” to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">mute 30 min</button></div>
+    <nav class="room-pages" id="roomPages" aria-label="Catalog pages" hidden>
+      <span id="roomPageLabel" role="status"></span><span id="roomFilterCount" role="status" hidden></span>
+      <button type="button" id="roomPrevious">Previous</button><button type="button" id="roomNext">Next</button>
+    </nav>
+    <div class="foot"><span id="wakeHint">Press Escape to return to the board.</span><p class="scene-progress" id="roomProgress" role="status"></p><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">Mute 30 min</button></div>
   </section>
 </div>
   </div>
@@ -825,11 +866,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
   <span class="orb"></span>
   <span class="st" id="mState">voice</span>
   <span class="room-model" id="mModel" hidden></span>
-  <span class="tx idle" id="mText">Connecting to Monday</span>
+  <span class="tx idle" id="mText" role="status">Connecting to Monday</span>
   <span class="hint" id="mHint"></span>
   <button class="ask-btn saved-btn" id="mSaved" type="button">Saved</button>
+  <button class="ask-btn close-turn" id="mClose" type="button" hidden>Close out</button>
   <button class="ask-btn" id="mAsk" type="button">Ask Monday</button>
-  <button class="unmute" id="mUnmute" type="button">unmute</button>
+  <button class="ask-btn mic-toggle" id="mMic" type="button" hidden>Turn mic off</button>
 </div>
 
 <script>
@@ -1748,7 +1790,8 @@ setInterval(poll, 15000);
 
 var ws = null, retry = null;
 var hideTimer = null, hideDeadline = 0, suppressVeilUntil = 0;
-var micAvailable = null, mutedUntil = 0, composing = false, turnState = 'idle';
+var awaitingDashboardDismiss = false, reopenedAfterClose = false;
+var micAvailable = null, micDisabled = false, mutedUntil = 0, composing = false, turnState = 'idle';
 var returnFocus = null, browsingSaved = false, shownArtifact = null, stepContext = null;
 var ARTIFACT_KEY = 'samuel-hq-monday-artifacts-v1';
 var KIND_NAMES = {checklist:'Checklist', comparison:'Comparison', outline:'Outline', answer:'Answer'};
@@ -1811,6 +1854,8 @@ function displayWake() {
 }
 
 function hideWake() {
+  finishRoomWait();
+  questionText = '';
   document.body.classList.remove('in-scene');
   delete document.body.dataset.scene;
   $('boardDeck').querySelector('.grid').inert = false;
@@ -1833,13 +1878,17 @@ function hideWake() {
   $('askInput').value = '';
   $('wake').classList.remove('composing');
   clearAnswer();
+  paintStatus();
 }
 
 function closeWake() {
+  var fromProgress = document.activeElement === $('mClose');
   ignoreSceneResult = true;
   suppressVeilUntil = Date.now() + 1500;
   hideWake();
-  sendMonday({ type: 'cancel' });
+  if (fromProgress) $('mAsk').focus({preventScroll:true});
+  awaitingDashboardDismiss = sendMonday({ type: 'cancel' });
+  reopenedAfterClose = false;
 }
 
 function muteMonday(minutes) {
@@ -1848,12 +1897,10 @@ function muteMonday(minutes) {
 }
 
 function openComposer() {
-  ignoreSceneResult = false;
-  finishRoomWait();
-  document.body.dataset.scene = 'compose';
+  if (answerPending || roomPhase === 'waiting') { closeWake(); }
+  reopenedAfterClose = awaitingDashboardDismiss;
+  if (!hasRoomAnswer()) document.body.dataset.scene = 'compose';
   clearTimeout(hideTimer);
-  clearAnswer();
-  suppressVeilUntil = 0;
   composing = true; browsingSaved = false;
   $('wake').classList.add('composing');
   $('askBox').hidden = false;
@@ -1874,19 +1921,23 @@ function sendQuestion(text) {
     $('askNotice').textContent = 'Monday is offline. Try again when it reconnects.';
     return;
   }
+  reopenedAfterClose = awaitingDashboardDismiss;
+  ignoreSceneResult = false;
+  suppressVeilUntil = 0;
   composing = false; browsingSaved = false;
   $('askBox').hidden = true;
   $('askInput').value = '';
   $('wake').classList.remove('composing');
+  if (!hasRoomAnswer()) hideWake();
   beginQuestion(question);
-  var likelyFinance = /\b(?:finances|card purchases|card activity|financial overview|linked accounts)\b/i.test(question);
-  enterRoomScene({scene:likelyFinance ? 'finances' : 'answer',phase:'enter',
-    view:/purchases|card activity/i.test(question) ? 'purchases' : 'overview'});
-  setMonday('thinking');
-  $('answerBody').focus({preventScroll:true});
+  if (/^(?:(?:hey +)?monday[ ,]+)?(?:show|open|check) (?:me )?(?:my |the )?(?:finances|(?:recent |imported )?(?:credit )?card purchases)$/i.test(question)) {
+    enterRoomScene({scene:'finances',view:/purchases/i.test(question) ? 'purchases' : 'overview'});
+  }
+  if (answerPending && !$('veil').classList.contains('show')) $('mClose').focus({preventScroll:true});
 }
 
 $('sceneHome').addEventListener('click', closeWake);
+$('mClose').addEventListener('click', closeWake);
 function openFinanceScene(view) {
   ignoreSceneResult = false; suppressVeilUntil = 0;
   if (ws && ws.readyState === 1)
@@ -1901,10 +1952,14 @@ $('scenePrivacy').addEventListener('click', function () {
 });
 $('wakeClose').addEventListener('click', closeWake);
 $('wakeMute').addEventListener('click', function () { muteMonday(30); });
-$('mUnmute').addEventListener('click', function () { muteMonday(0); });
+$('mMic').addEventListener('click', function () {
+  if (micDisabled || mutedUntil > Date.now()) muteMonday(0);
+  else sendMonday({type:'mute',disabled:true});
+});
 $('mAsk').addEventListener('click', openComposer);
 $('wakeType').addEventListener('click', openComposer);
 $('askModels').addEventListener('click', function () { sendQuestion('Which models can I use?'); });
+$('askSkills').addEventListener('click', function () { sendQuestion('Show installed skills'); });
 $('askPurchases').addEventListener('click', function () { sendQuestion('Show my recent credit card purchases'); });
 $('askBox').addEventListener('submit', function (e) { e.preventDefault(); sendQuestion($('askInput').value); });
 document.addEventListener('card-imported', function () {
@@ -1912,10 +1967,13 @@ document.addEventListener('card-imported', function () {
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Tab') delete $('answerBody').dataset.voiceFocus;
+  if (e.key === 'Escape' && answerPending && !$('veil').classList.contains('show')) {
+    e.preventDefault(); closeWake(); return;
+  }
   if ($('veil').classList.contains('show') && !document.querySelector('dialog[open]')) {
     if (e.key === 'Escape') { e.preventDefault(); closeWake(); return; }
     if (e.key === 'Tab' && !$('wakeAlarm').classList.contains('show')) {
-      var targets = Array.from($('board').querySelectorAll('.scene-controls button,#wake button,#wake input,#wake summary,#wake [tabindex="0"]')).filter(function (el) {
+      var targets = Array.from($('board').querySelectorAll('.scene-controls button,#wake button,#wake input,#wake select,#wake iframe,#wake summary,#wake [tabindex="0"]')).filter(function (el) {
         return !el.disabled && el.getClientRects().length > 0;
       });
       var index = targets.indexOf(document.activeElement);
@@ -1927,13 +1985,24 @@ document.addEventListener('keydown', function (e) {
 });
 
 function paintStatus() {
-  var handsFree = micAvailable === true && mutedUntil <= Date.now();
-  $('wakeMute').hidden = !handsFree || composing;
-  $('wakeType').hidden = handsFree || composing;
-  var state = turnState, text = 'Say “Hey Monday”';
+  var online = !!ws && ws.readyState === 1;
+  var timedMute = mutedUntil > Date.now();
+  var handsFree = !micDisabled && micAvailable === true && !timedMute;
+  $('wakeMute').hidden = !handsFree || composing || answerPending;
+  $('wakeType').hidden = composing || answerPending || roomPhase === 'waiting' ||
+    (typeof codexDecisionPending === 'function' && codexDecisionPending());
+  $('mClose').hidden = !answerPending;
+  $('mAsk').hidden = $('mSaved').hidden = answerPending;
+  $('mMic').hidden = !online || micAvailable === null;
+  $('mMic').textContent = micDisabled || timedMute ? 'Turn mic on' : 'Turn mic off';
+  var progress = answerPending && !composing ? 'Monday is working…' : '';
+  if ($('roomProgress').textContent !== progress) $('roomProgress').textContent = progress;
+  var state = ignoreSceneResult ? 'idle' : turnState, text = 'Say “Hey Monday”';
   var hint = 'Say “Hey Monday, show my recent card purchases.”';
-  if (!ws || ws.readyState !== 1) { state = 'down'; text = 'Monday is offline'; hint = 'Reconnecting…'; }
-  else if (state === 'idle' && mutedUntil > Date.now()) {
+  if (!online) { state = 'down'; text = 'Monday is offline'; hint = 'Reconnecting…'; }
+  else if (answerPending && !composing) { state = 'working'; text = 'Monday is working…'; hint = ''; }
+  else if (micDisabled) { state = 'mic-off'; text = 'Microphone off'; hint = ''; }
+  else if (state === 'idle' && timedMute) {
     state = 'muted'; text = 'Microphone muted for ' + Math.ceil((mutedUntil-Date.now())/60000) + ' more min';
     hint = 'Ask Monday with the keyboard';
   } else if (state === 'idle' && micAvailable !== true) {
@@ -1943,8 +2012,8 @@ function paintStatus() {
   } else if (state !== 'idle') { text = LABEL[state] || state; hint = 'Say “close out” to return'; }
   $('monday').className = 'monday ' + state;
   $('mState').textContent = LABEL[state] || state;
-  $('mText').textContent = text;
-  $('mText').className = 'tx' + (state === 'idle' || state === 'down' || state === 'muted' ? ' idle' : '');
+  if ($('mText').textContent !== text) $('mText').textContent = text;
+  $('mText').className = 'tx' + (['idle','down','muted','mic-off'].includes(state) ? ' idle' : '');
   $('mHint').textContent = hint;
 }
 
@@ -1953,10 +2022,10 @@ function paintStatus() {
 function setMonday(state) {
   turnState = state;
   paintStatus();
-  if (composing || browsingSaved || Date.now() < suppressVeilUntil) return;
+  if (composing || browsingSaved || ignoreSceneResult || Date.now() < suppressVeilUntil) return;
   if (typeof codexDecisionPending === 'function' && codexDecisionPending()) return;
-  if (roomPhase === 'waiting') return;
-  var hasAnswer = !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
+  if (roomPhase === 'waiting' || answerPending) return;
+  var hasAnswer = hasRoomAnswer();
   if (state === 'idle' || state === 'down') {
     if (!$('veil').classList.contains('show')) return;
     if (!hideDeadline) hideDeadline = Date.now() + (hasAnswer ? 45000 : 1400);
@@ -1975,7 +2044,11 @@ function setMonday(state) {
     ? 'Ask a follow-up, or say “close out”.' : 'Say “close out” to return to the board.';
   if (micAvailable !== true) $('wakeHint').textContent = 'Press Escape to return to the board.';
   if (typeof roomPageHint === 'function') roomPageHint(state);
-  if (hasAnswer || state === 'speaking') displayWake();
+  if (hasAnswer) displayWake();
+}
+
+function hasRoomAnswer() {
+  return !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
 }
 
 function expireAnswer() {
@@ -1995,44 +2068,41 @@ function expireAnswer() {
 function beginQuestion(text) {
   if (Date.now() < suppressVeilUntil) return;
   if (typeof keepCatalogForSpeech === 'function' && keepCatalogForSpeech(text)) return;
-  if (!$('purchaseView').hidden && /^(?:(?:hey )?monday[, ]+)?(?:show |open |go to |switch to )?(?:the |my )?(?:accounts|activity|overview)(?: (?:tab|view|section))?[.?!]?$/i.test(text.trim())) return;
+  if (/^(?:hey )?monday[.!? ,]*$/i.test(text.trim())) return;
   if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
   browsingSaved = false;
-  if (roomPhase === 'waiting') return;
-  roomPhase = '';
+  questionText = text;
   stepContext = shownArtifact;
-  clearAnswer();
-  $('wHeard').textContent = text;
-  $('wHeard').className = 'heard';
+  if (roomPhase !== 'waiting') showAnswerPending();
 }
 
-var roomPhase = '', ignoreSceneResult = false;
+var roomPhase = '', ignoreSceneResult = true;
+var answerPending = false, questionText = '';
 var financeView = 'purchases', financeSection = 'overview', financeOrder = 'date';
 var financeCanSort = false, financeRowCount = 0, financeAccountCount = 0;
 var financeConnection = 'unknown', financeAccountDate = '';
 
 function enterRoomScene(data) {
   if (!data || !['answer','finances'].includes(data.scene)) return;
+  if (data.scene === 'answer') { showAnswerPending(); return; }
   var view = data.view === 'purchases' ? 'purchases' : 'overview';
-  if (roomPhase === 'waiting' && document.body.dataset.scene === data.scene &&
-      (data.scene !== 'finances' || financeView === view)) return;
+  if (roomPhase === 'waiting' && financeView === view) return;
   clearTimeout(hideTimer);
   stepContext = shownArtifact || stepContext;
   clearAnswer();
-  if (data.scene === 'finances') financeView = view;
-  document.body.dataset.scene = data.scene;
+  financeView = view;
+  document.body.dataset.scene = 'finances';
   roomPhase = 'waiting';
+  answerPending = false;
   composing = false; browsingSaved = false;
   $('askBox').hidden = true;
   $('wake').classList.remove('composing');
-  $('sceneWaitTitle').textContent = data.scene === 'finances'
-    ? (view === 'overview' ? 'your finances' : 'recent card purchases') : 'Monday';
-  $('sceneWaitSource').textContent = data.scene === 'finances' ? 'Finances' : '';
-  $('sceneWaitCaption').textContent = data.scene === 'finances' ? 'Loading financial information' : 'Loading your answer';
+  $('sceneWaitTitle').textContent = view === 'overview' ? 'your finances' : 'recent card purchases';
   $('sceneWait').hidden = false;
   $('wState').textContent = 'thinking';
-  $('wakeHint').textContent = 'Say “close out” to return.';
+  $('wakeHint').textContent = 'Press Escape to return to the board.';
   displayWake();
+  paintStatus();
   if (document.activeElement !== $('sceneHome')) {
     $('answerBody').dataset.voiceFocus = 'true';
     $('answerBody').focus({preventScroll:true});
@@ -2041,7 +2111,35 @@ function enterRoomScene(data) {
 
 function finishRoomWait() {
   roomPhase = '';
+  answerPending = false;
   $('sceneWait').hidden = true;
+  paintStatus();
+}
+
+function showAnswerPending() {
+  if (roomPhase === 'waiting') return;
+  roomPhase = '';
+  answerPending = true;
+  hideDeadline = 0;
+  clearTimeout(hideTimer);
+  $('wState').textContent = 'thinking';
+  $('wakeHint').textContent = 'Press Escape to return to the board.';
+  paintStatus();
+}
+
+function showRoomReply(text, isLead = false) {
+  if (answerPending || roomPhase === 'waiting' || !hasRoomAnswer()) {
+    if (!isLead) finishRoomWait();
+    clearAnswer();
+    document.body.dataset.scene = 'answer';
+    $('wHeard').textContent = document.body.classList.contains('privacy') ? '' : questionText;
+    $('wHeard').className = 'heard';
+  }
+  if (!document.body.classList.contains('privacy')) $('wReply').textContent = text;
+  $('wake').classList.add('has-reply');
+  if (!isLead) roomPhase = 'ready';
+  displayWake();
+  setMonday(turnState);
 }
 
 function clearFinanceView() {
@@ -2169,6 +2267,7 @@ function appendText(parent, tag, cls, text) {
 function showPurchases(data) {
   if (ignoreSceneResult || Date.now() < suppressVeilUntil || !data) return;
   finishRoomWait();
+  clearAnswer();
   roomPhase = 'ready';
   document.body.dataset.scene = 'finances';
   $('artifactView').hidden = true; $('wake').classList.remove('has-artifact');
@@ -2349,7 +2448,7 @@ function renderArtifact(item) {
 }
 
 function receiveArtifact(data) {
-  if (Date.now() < suppressVeilUntil) return;
+  if (ignoreSceneResult || Date.now() < suppressVeilUntil) return;
   var item = normalizeArtifact(data);
   if (!item) return;
   if (document.body.classList.contains('privacy')) { artifactSurface(); return; }
@@ -2363,14 +2462,12 @@ function receiveArtifact(data) {
 }
 
 function updateChecklist(data) {
-  if (Date.now() < suppressVeilUntil || document.body.classList.contains('privacy')) return;
+  if (ignoreSceneResult || Date.now() < suppressVeilUntil || document.body.classList.contains('privacy')) return;
   var item = shownArtifact || stepContext;
   stepContext = null;
   var index = data && Number.isInteger(data.step) ? data.step-1 : -1;
   if (!item || item.kind !== 'checklist') {
-    clearAnswer(); displayWake();
-    $('wReply').textContent = 'Open a saved checklist to check off a step.';
-    $('wake').classList.add('has-reply');
+    showRoomReply('Open a saved checklist to check off a step.');
     return;
   }
   if (index < 0 || index >= item.rows.length || typeof data.done !== 'boolean') {
@@ -2422,45 +2519,56 @@ function connectMonday() {
   ws.onmessage = function (ev) {
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (awaitingDashboardDismiss && !['state','mic','dismiss'].includes(m.type) &&
+        !(m.type === 'panel' && m.name === 'alarm')) return;
     if (m.type === 'state') setMonday(m.value);
     else if (m.type === 'panel' && m.name === 'room_scene' && m.data?.phase === 'enter') {
-      if (m.data.scene === 'finances' || m.data.scene === 'answer') {
-        ignoreSceneResult = false; suppressVeilUntil = 0;
-        enterRoomScene(m.data);
-      }
+      if (!ignoreSceneResult && (answerPending || roomPhase === 'waiting')) enterRoomScene(m.data);
     } else if (m.type === 'panel' && m.name === 'scene_section') {
       if (!ignoreSceneResult && !document.body.classList.contains('privacy') && !$('purchaseView').hidden)
         selectFinanceSection(m.data?.section);
     }
-    else if (m.type === 'transcript' && m.text) {
-      suppressVeilUntil = 0; ignoreSceneResult = false; beginQuestion(m.text); setMonday('listening');
+    else if (m.type === 'transcript' && m.text && m.final !== false) {
+      if (/^(?:(?:hey )?monday[, ]+)?(?:close out|(?:go |take me )?back(?: to (?:the )?(?:board|dashboard|home))?)[.?!]?$/i.test(m.text.trim())) {
+        ignoreSceneResult = true;
+        hideWake();
+        return;
+      }
+      suppressVeilUntil = 0; ignoreSceneResult = false;
+      beginQuestion(m.text); setMonday('listening');
     } else if (m.type === 'reply' && m.text && Date.now() >= suppressVeilUntil) {
       if (ignoreSceneResult) return;
-      if (roomPhase === 'waiting') finishRoomWait();
-      setMonday('speaking'); $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
+      showRoomReply(m.text);
     } else if (m.type === 'mic') {
       micAvailable = !!m.ok;
+      micDisabled = m.disabled === true;
       mutedUntil = m.muted_until ? new Date(m.muted_until).getTime() : 0;
       paintStatus();
     } else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
-    else if (m.type === 'panel' && m.name === 'codex_page' && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
+    else if (m.type === 'panel' && m.name === 'codex_page' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
     else if (m.type === 'panel' && m.name === 'codex_room' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
-    else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
+    else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
     else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
     else if (m.type === 'panel' && m.name === 'artifact_step') updateChecklist(m.data);
-    else if (m.type === 'panel' && m.name === 'recall') showShelf(true);
-    else if (m.type === 'dismiss') hideWake();
-    else if (m.type === 'error' && m.text && Date.now() >= suppressVeilUntil) {
-      finishRoomWait(); clearAnswer();
-      $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
-      displayWake(); setMonday('down');
+    else if (m.type === 'panel' && m.name === 'recall' && !ignoreSceneResult) showShelf(true);
+    else if (m.type === 'dismiss') {
+      var preserveReopen = m.source === 'dashboard' && awaitingDashboardDismiss && reopenedAfterClose;
+      awaitingDashboardDismiss = reopenedAfterClose = false;
+      if (preserveReopen) return;
+      ignoreSceneResult = true;
+      hideWake();
+    }
+    else if (m.type === 'error' && m.text && !ignoreSceneResult && Date.now() >= suppressVeilUntil) {
+      showRoomReply(m.text); setMonday('down');
     }
   };
   ws.onclose = function () {
     clearTimeout(handshakeTimer);
     $('mModel').textContent = ''; $('mModel').hidden = true;
     micAvailable = null;
+    ignoreSceneResult = true;
+    awaitingDashboardDismiss = reopenedAfterClose = false;
     if (composing) $('askNotice').textContent = 'Monday is offline. Reconnecting…';
     else if (!browsingSaved) hideWake();
     turnState = 'idle'; paintStatus(); schedule();

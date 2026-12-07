@@ -21,6 +21,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
     await ws.send_json({"type": "state", "value": "listening"})
     await ws.send_json({"type": "transcript", "text": "what is on the board"})
     await ws.send_json({"type": "state", "value": "thinking"})
+    await ws.send_json({"type": "state", "value": "speaking"})
     await ws.send_json({"type": "reply", "text": "Here is your live system view."})
 
     async for message in ws:
@@ -35,6 +36,7 @@ async def websocket(request: web.Request) -> web.WebSocketResponse:
         with INBOX.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(data) + "\n")
         if data.get("type") == "cancel":
+            await ws.send_json({"type": "dismiss", "source": "dashboard"})
             await ws.send_json({"type": "state", "value": "idle"})
         elif data.get("type") == "mute":
             minutes = data.get("minutes") or 0

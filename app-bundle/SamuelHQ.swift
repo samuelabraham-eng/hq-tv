@@ -228,6 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var boardLoaded = false
     private let voiceHelper = MondayHelperRecovery.live()
     private var voiceHelperCheck: Task<Void, Never>?
+    private var voiceHealthTimer: Timer?
     private var nextVoiceHelperCheck = 0.0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -237,6 +238,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         buildStatusItem()
         startServices()
         waitForBoard()
+        // A room display can stay open for days without being reactivated.
+        voiceHealthTimer = Timer.scheduledTimer(timeInterval: 15, target: self,
+                                               selector: #selector(checkVoiceHelper),
+                                               userInfo: nil, repeats: true)
 
         // A monitor being unplugged, replugged, or rearranged must not strand the
         // board off screen or leave it sized for a display that is gone.
@@ -261,6 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        voiceHealthTimer?.invalidate()
         voiceHelperCheck?.cancel()
     }
 
@@ -455,7 +461,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     @objc private func reloadBoard() {
-        checkVoiceHelper()
+        nextVoiceHelperCheck = 0
+        startServices()
         attempts = 0
         boardLoaded = false
         waitForBoard()
@@ -477,7 +484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         checkVoiceHelper()
     }
 
-    private func checkVoiceHelper() {
+    @objc private func checkVoiceHelper() {
         guard voiceHelperCheck == nil, ProcessInfo.processInfo.systemUptime >= nextVoiceHelperCheck else { return }
         voiceHelperCheck = Task { [weak self] in
             guard let self else { return }

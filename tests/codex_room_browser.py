@@ -12,7 +12,24 @@ BASE = 'http://127.0.0.1:9770/'
 DECISION = 'http://127.0.0.1:8765/api/codex-decision'
 MODEL = 'Example model'
 PREVIEW = 'http://127.0.0.1:8765/api/room-preview/' + '01' * 16
+HTML_PREVIEW = 'http://127.0.0.1:8765/api/room-preview/' + '02' * 16
 SYNTHETIC_TOKEN = 'ab' * 32
+SKILLS = [
+    ('Animation timing','Motion Toolkit','Tune transitions and stagger sequences. Adjust pacing across a whole sequence and review where each movement begins and ends.'),
+    ('Audio cleanup','Sound Desk','Remove room tone and tame loud peaks.'),
+    ('Brief builder','user','Turn client notes into a production brief.'),
+    ('Caption review','Studio Tools','Review subtitles for clarity and timing.'),
+    ('Color match','Studio Tools','Match shots from different cameras. Review highlights, skin tones and neutral areas for matching color across the edit.'),
+    ('Contrast review','Design Kit','Check text and controls for readable contrast.'),
+    ('Export review','Studio Tools','Verify frame size, color and audio before delivery.'),
+    ('Frame notes','Motion Toolkit','Mark exact frames that need changes.'),
+    ('Image resize','Studio Tools','Prepare portrait and landscape exports. Confirm the size and crop of the finished images across different delivery formats.'),
+    ('Location brief','user','Gather access details and a short shot list.'),
+    ('Motion review','Motion Toolkit','Find distracting movement in a draft.'),
+    ('Shot list','user','Organize coverage across locations.'),
+    ('Storyboard','Design Kit','Lay out a visual sequence.'),
+    ('Type proof','Design Kit','Review layout and line breaks.'),
+]
 
 
 def check(browser, width, height, native, shots):
@@ -82,11 +99,26 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#wState')).to_have_text('thinking')
     assert any(m.get('utterance') == 'Hey Monday, Which models can I use?' for m in commands)
     card('working', title='checking the room models', summary='Reading the models available to this conversation.')
-    expect(page.locator('#sceneWait')).to_be_visible()
+    expect(page.locator('#sceneWait')).to_be_hidden()
+    expect(page.locator('#veil')).to_be_hidden()
+    expect(page.locator('#mText')).to_have_text('Monday is working…')
     expect(page.get_by_text('checking the room models')).to_have_count(0)
     shot('working')
+    card('working', answerLead='The room returned 15 models. The catalog is coming next.')
+    expect(page.locator('#wReply')).to_be_visible()
+    expect(page.locator('#wReply')).to_contain_text('The room returned 15 models.')
+    expect(page.locator('#roomProgress')).to_have_text('Monday is working…')
+    expect(page.locator('#sceneWait')).to_be_hidden()
+    shot('answer-lead')
+    page.evaluate("document.body.classList.add('privacy')")
+    expect(page.locator('#wReply')).to_be_empty()
+    card('working', model='Private preview fixture', answerLead='A private result while the catalog is prepared.')
+    expect(page.locator('#mModel')).to_have_text('Private preview fixture')
+    expect(page.locator('#wReply')).to_be_empty()
+    page.evaluate("document.body.classList.remove('privacy')")
     card('catalog', title='available models', summary='Models reported for this room.',
          rows=[{'label': f'Model {i}', 'detail': f'Sample model {i}'} for i in range(1, 16)])
+    expect(page.locator('#wReply')).to_be_empty()
     expect(page.locator('#artifactCount')).to_have_text('15 listed')
     size = 6 if width >= 850 else 3
     expect(page.locator('#artifactRows li')).to_have_count(size)
@@ -99,6 +131,31 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#artifactRows li strong').first).to_have_text(f'Model {size+1}')
     page.get_by_role('button', name='Previous').click()
     expect(page.locator('#artifactRows li strong').first).to_have_text('Model 1')
+    event({'type':'transcript','text':'Show installed skills','final':True})
+    card('catalog', catalog='skills', title='installed skills', summary='Skills reported by Codex on this Mac.',
+         rows=[{'label':f'{group}:{label}' if label == 'Animation timing' else label, 'group':group, 'detail':detail,
+                'status':'Disabled' if label == 'Type proof' else 'Enabled'} for label,group,detail in SKILLS])
+    expect(page.get_by_role('searchbox', name='Search skills')).to_be_visible()
+    expect(page.locator('#artifactRows li')).to_have_count(9 if width >= 1250 and height >= 900 else 6 if width >= 850 else 3)
+    expect(page.locator('#roomFilterCount')).to_contain_text('of 14 skills')
+    assert page.locator('#roomPages').evaluate('el => el.getBoundingClientRect().bottom <= innerHeight')
+    assert page.locator('#artifactRows li').last.evaluate('''el =>
+        el.getBoundingClientRect().bottom + 2 <= document.getElementById('roomPages').getBoundingClientRect().top''')
+    shot('installed-skills')
+    page.get_by_label('Package').select_option('Motion Toolkit')
+    expect(page.locator('#artifactRows li')).to_have_count(3)
+    page.get_by_role('searchbox').fill('timing transitions')
+    expect(page.locator('#artifactRows li')).to_have_count(1)
+    expect(page.locator('#artifactRows li strong')).to_have_text('Animation timing')
+    expect(page.locator('#artifactRows .artifact-detail')).to_have_attribute('title', SKILLS[0][2])
+    page.get_by_role('searchbox').fill('qwerty')
+    expect(page.locator('#roomFilterCount')).to_have_text('No matching skills')
+    expect(page.locator('#roomNext')).to_be_hidden()
+    page.get_by_role('searchbox').fill('')
+    page.get_by_label('Package').select_option('')
+    page.get_by_label('Status').select_option('Disabled')
+    expect(page.locator('#artifactRows li strong')).to_have_text('Type proof')
+    assert 'Type proof' not in page.evaluate('JSON.stringify(localStorage)')
     card('answer', tools=['Sample calendar', 'Project notes', 'Project notes'],
          card={'kind': 'checklist', 'title': 'prepare for the shoot', 'summary': 'Three steps before leaving.',
                'rows': [{'label': 'Charge batteries', 'detail': 'Pack the spare.'},
@@ -156,6 +213,29 @@ def check(browser, width, height, native, shots):
         card('answer', title='unavailable preview', preview={'kind':'image','url':bad,'name':'ignore'})
         expect(page.locator('#roomPreview img')).to_have_count(0)
     assert len(preview_requests) == 1
+    def html_response(route):
+        assert 'referer' not in route.request.headers
+        assert 'x-monday-room-token' not in route.request.headers
+        route.fulfill(content_type='text/plain; charset=utf-8', headers={'Access-Control-Allow-Origin': BASE.rstrip('/')},
+                      body="""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+        <style>body{margin:0;background:#f3f3e8;color:#26392f;font:18px system-ui;padding:30px}h1{font-size:42px;margin:0 0 14px}p{max-width:34em}li{margin:9px 0}section{padding:20px;border-top:1px solid #c6cbbb;margin-top:20px}</style>
+        <h1>Editing handoff</h1><p>Sample production notes to review before delivery.</p>
+        <section><strong>Deliverables</strong><ul><li>4K master</li><li>Portrait cut</li><li>Caption file</li></ul></section>
+        <script>window.ran = true; parent.document.body.dataset.previewEscaped = '1';</script></html>""")
+    context.route(HTML_PREVIEW, html_response)
+    card('answer', title='your editing handoff', summary='The deliverables are listed in the document.',
+         preview={'kind':'html', 'name':'editing-handoff.html', 'url':HTML_PREVIEW})
+    preview_frame = page.locator('#roomPreview iframe')
+    expect(preview_frame).to_have_attribute('sandbox', '')
+    expect(preview_frame).to_have_attribute('referrerpolicy','no-referrer')
+    expect(page.frame_locator('#roomPreview iframe').get_by_role('heading', name='Editing handoff')).to_be_visible()
+    assert page.frame_locator('#roomPreview iframe').locator('body').evaluate('el => window.ran') is None
+    assert not page.locator('body').get_attribute('data-preview-escaped')
+    shot('html-preview')
+    page.evaluate("document.body.classList.add('privacy')")
+    expect(preview_frame).to_have_count(0)
+    page.evaluate("document.body.classList.remove('privacy')")
     approval('operation-one')
     if not native:
         expect(page.locator('#roomDecisionStatus')).to_contain_text('Open Samuel HQ on this Mac')
@@ -165,6 +245,10 @@ def check(browser, width, height, native, shots):
         return
     expect(page.locator('#roomAllow')).to_be_visible()
     expect(page.locator('#roomDeny')).to_be_visible()
+    card('working', model='Approval preview fixture', answerLead='A summary must not replace this approval.')
+    expect(page.locator('#mModel')).to_have_text('Approval preview fixture')
+    expect(page.locator('#roomAllow')).to_be_visible()
+    expect(page.locator('#wReply')).to_be_empty()
     assert writes == []
     shot('approval')
     page.get_by_role('button', name='Deny', exact=True).click()
@@ -197,6 +281,12 @@ def check(browser, width, height, native, shots):
     expect(page.locator('#roomAllow')).to_be_hidden()
     expect(page.locator('#artifactTitle')).to_be_empty()
     event({'type': 'dismiss'})
+    expect(page.locator('#veil')).to_be_hidden()
+    page.evaluate("document.body.classList.remove('privacy')")
+    card('working', answerLead='A late private summary must stay closed.')
+    event({'type': 'mic', 'ok': False})
+    expect(page.locator('#mText')).to_have_text('Microphone unavailable')
+    expect(page.locator('#wReply')).to_be_empty()
     expect(page.locator('#veil')).to_be_hidden()
     assert len(writes) == 3
     assert all('roomToken' not in msg or msg.get('type') == 'hello' for msg in commands)

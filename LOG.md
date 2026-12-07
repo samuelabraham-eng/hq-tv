@@ -143,3 +143,9 @@ The native board renders live Codex model and tool status, paged catalogs,
 answer cards and generated room image previews. Per-operation decisions expire
 and stay out of Saved. Verified with synthetic headless WebKit renders and
 production-equivalent event handling on laptop, TV and phone viewports.
+
+## 2026-12-06 | Native room controls, skills and generated documents
+
+Reload starts the board service and checks Monday immediately. The shell also checks Monday periodically while the board stays open. Healthy warm starts reuse the existing listener. The mic toggle reports the helper's actual state and typed Ask remains available while listening is off. Dismiss removes the current turn and prevents delayed results from reopening it.
+
+While waiting, the board keeps the clock, dashboard or previous answer visible. Native installed-skills results offer search, package filters and paging. Original workspace designs open in an isolated WebKit document within the same window. The actual native accessibility tree showed both the live catalog and the older installed-skills document. A fresh wide-shot and close-up comparison also rendered inside that window. The voice-agent and UI agents checked production data and synthetic fixtures at TV and compact sizes.

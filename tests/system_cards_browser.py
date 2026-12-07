@@ -29,6 +29,7 @@ def check(browser, width, height, shots):
     page.wait_for_function('typeof showSystemCard === "function" && ws.readyState === 1')
 
     def send(name, data):
+        sockets[0].send(json.dumps({'type':'transcript', 'text':f'Show {name}', 'final': True}))
         sockets[0].send(json.dumps({'type':'panel', 'name':name, 'data':data}))
 
     for name, data, title, expected in [

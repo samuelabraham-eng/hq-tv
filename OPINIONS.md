@@ -54,3 +54,10 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 
 - Startup: “i restarted samuel HQ but it says monday is not running”. Reopening the room should restore the voice helper and show when its microphone is ready.
 - Walkthrough: “i still dont understand exactly how monday works and runs and etc.” Show the journey from a spoken question to a useful screen in a narrated vertical video. “generate inside codex itself and make the video breakdown everything so i can understand how to enginner this app better”. Use a cheaper model and make the source editable.
+
+## 2026-12-06 | First room use after the walkthrough
+
+- Skills: “I like how the design was for that but I want that design in the actual Monday.” Keep generated artifacts in the native room window.
+- Waiting: “I don't like the loading whenever it's waiting for an answer.” Keep the screen readable, show useful text or the answer promptly, and avoid a blocking waiting screen.
+- Room controls: “I was saying close out: it wasn't closing out. When I reload it, then Monday is not even working anymore”. Dismiss and reload must work in the normal native workflow.
+- Voice: “The ‘hey Monday’ part is good” and “For now we don't need a voice model coming back”. Keep voice input and show replies visually. “Just deactivate the mic” should stop capture and leave the dashboard running.
