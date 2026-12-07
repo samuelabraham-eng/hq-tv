@@ -168,6 +168,11 @@ body.privacy .booking-summary .privshow{display:block}
 /* the systems tile packs nine rows, so it gets its own tighter grid */
 .sysgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.2vw 1vw;flex:1 1 auto;
   min-height:0;align-content:space-between}
+#sysMissing{color:var(--dim);font-size:clamp(12px,1vw,16px)}
+#sysMissing summary{cursor:pointer;color:var(--accent);width:fit-content}
+#sysMissing p{margin-top:.3em}
+.school-link{align-self:flex-start}
+.school-link[hidden]{display:none}
 .sysrow{display:grid;grid-template-columns:auto 1fr;column-gap:.45vw;row-gap:0;min-width:0;
   font-size:clamp(9.5px,min(.98vw,2.05vh),17px);font-weight:500}
 .sysrow .d{width:.45vw;height:.45vw;min-width:5px;min-height:5px;border-radius:50%;
@@ -372,6 +377,10 @@ body.privacy .booking-summary .privshow{display:block}
     <div class="t w2" id="tSys">
       <div class="lab">SYSTEMS</div>
       <div class="sysgrid" id="sysGrid"></div>
+      <details id="sysMissing" hidden>
+        <summary id="sysMissingCount"></summary>
+        <p id="sysMissingNames"></p>
+      </details>
     </div>
 
     <div class="t" id="tConn">
@@ -395,6 +404,8 @@ body.privacy .booking-summary .privshow{display:block}
     <div class="t w2" id="tToday">
       <div class="lab">TODAY</div>
       <div class="rows" id="todayRows"></div>
+      <button class="board-link school-link" type="button" data-workspace="school" id="schoolLink" hidden>Open school check</button>
+      <span class="sub" id="schoolNotice" role="status"></span>
     </div>
 
     <div class="t w2" id="tAlerts">
@@ -916,6 +927,13 @@ function renderNeedsYou(worstConn, systems, moneyBlock, today) {
     sub.textContent = att.length > 1 ? (att.length - 1) + ' more in attention' : 'nothing else is asking';
     return;
   }
+  var check = today && today.school_check;
+  if (check && check.ready_for_review.length) {
+    lab.textContent = 'READY FOR YOUR REVIEW';
+    mid.textContent = check.ready_for_review[0];
+    sub.textContent = 'School check · ' + schoolDate(check.date);
+    return;
+  }
   var next = today && today.school_next && today.school_next[0];
   if (next && next.item) {
     tile.className = 't w2';
@@ -933,7 +951,12 @@ function renderNeedsYou(worstConn, systems, moneyBlock, today) {
 function renderSystems(systems) {
   var g = $('sysGrid');
   g.innerHTML = '';
+  var missing = [];
   (systems || []).forEach(function (s) {
+    if (s.state === 'unknown' && s.detail === 'not reported') {
+      missing.push((s.name || '').replace(/_/g, ' '));
+      return;
+    }
     var d = document.createElement('div');
     d.className = 'sysrow ' + (s.state || 'unknown');
     d.appendChild(Object.assign(document.createElement('span'), { className: 'd' }));
@@ -949,6 +972,9 @@ function renderSystems(systems) {
     d.appendChild(sd);
     g.appendChild(d);
   });
+  $('sysMissing').hidden = missing.length === 0;
+  $('sysMissingCount').textContent = missing.length + (missing.length === 1 ? ' system' : ' systems') + ' not reporting';
+  $('sysMissingNames').textContent = missing.join(', ');
   if (!g.children.length) {
     g.innerHTML = '<div class="sysrow"><span class="d"></span><span class="n">no systems reported</span></div>';
   }
@@ -1064,9 +1090,20 @@ function tileRow(parent, main, side, cls) {
 
 // `today` is an object of named sections, not a list. School deadlines are the
 // spine; a live Turo trip earns a line of its own.
+function schoolDate(iso) {
+  var date = new Date(iso + 'T12:00:00Z');
+  return date.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+}
+
 function renderToday(t) {
   var el = $('todayRows');
   el.innerHTML = '';
+  var check = t && t.school_check;
+  $('schoolLink').hidden = !check;
+  if (check) {
+    tileRow(el, 'Latest school check', schoolDate(check.date));
+    check.ready_for_review.forEach(function (title) { tileRow(el, title, 'for review', 'wrap'); });
+  }
   if (!t || typeof t !== 'object') {
     tileRow(el, 'today unavailable', '', 'dim');
     return;
@@ -1158,8 +1195,8 @@ function renderUpdates(updates, moneyData) {
 document.querySelectorAll('button[data-workspace]').forEach(function (button) {
   button.addEventListener('click', async function () {
     button.disabled = true;
-    var name = button.textContent.trim();
-    var notice = $('workspaceNotice');
+    var name = button.dataset.workspace === 'school' ? 'school check' : button.textContent.trim();
+    var notice = button.dataset.workspace === 'school' ? $('schoolNotice') : $('workspaceNotice');
     notice.textContent = 'Opening ' + name + '…';
     try {
       var response = await fetch('/api/open-workspace', {

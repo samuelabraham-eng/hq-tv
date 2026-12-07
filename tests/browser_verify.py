@@ -45,7 +45,9 @@ def verify_page(browser, name, viewport):
     # nine since the disk row landed (2026-09-21): both outages that year began
     # with no free space and nothing was watching the number
     names = page.locator("#sysGrid .sysrow .n").all_inner_texts()
-    assert page.locator("#sysGrid .sysrow").count() == 9, names
+    hidden = page.locator("#sysMissingNames").text_content()
+    unreported = hidden.split(", ") if hidden else []
+    assert len(names) + len(unreported) == 9, (names, unreported)
     assert "disk" in names, names
 
     # the credential layer: the reason this board exists rather than a webpage

@@ -97,7 +97,26 @@ def check(browser, width, height):
     expect(page.locator('#bookingInquiries')).to_have_text('All caught up')
     expect(page.locator('#bookingShoot')).to_have_text('None scheduled')
     expect(page.locator('#bookingTitle')).to_be_empty()
-    page.evaluate("renderBoard({money:{state:'live',spent:1},updates:[]})")
+    page.evaluate("""renderBoard({
+        money:{state:'live',spent:1},updates:[],
+        systems:[{name:'disk',state:'live',detail:'Healthy'},
+                 {name:'power',state:'unknown',detail:'not reported'}],
+        today:{school_check:{date:'2026-12-07',ready_for_review:['Fixture review']}}
+    })""")
+    expect(page.locator('#needMid')).to_have_text('Fixture review')
+    expect(page.locator('#needSub')).to_contain_text('Dec 7, 2026')
+    expect(page.locator('#todayRows')).to_contain_text('Latest school check')
+    expect(page.locator('#schoolLink')).to_be_visible()
+    page.unroute('**/api/open-workspace')
+    page.locator('#schoolLink').click()
+    expect(page.locator('#schoolNotice')).to_have_text('school check opened.')
+    assert opened[-1] == {'workspace': 'school'}
+    expect(page.locator('#sysGrid .sysrow')).to_have_count(1)
+    expect(page.locator('#sysMissingCount')).to_have_text('1 system not reporting')
+    expect(page.locator('#sysMissingNames')).to_be_hidden()
+    page.locator('#sysMissingCount').click()
+    expect(page.locator('#sysMissingNames')).to_have_text('power')
+    expect(page.locator('#sysMissingNames')).to_be_visible()
     expect(page.locator('#tSpend')).to_be_visible()
     expect(page.locator('#tMoney')).to_be_visible()
     expect(page.locator('#tWorkspaces')).to_be_hidden()
