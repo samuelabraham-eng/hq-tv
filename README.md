@@ -13,6 +13,33 @@ the page over her local websocket.
 - `app-bundle/SamuelHQ.swift` is the native macOS shell installed as `Samuel HQ.app`.
   It starts the local services and hosts the board in a real AppKit window.
 
+## Monday in the room
+
+Open Samuel HQ.app or the [local board](http://127.0.0.1:9770/) on the host Mac.
+The clock stays on the board between requests. The Mac app remembers an explicitly
+chosen screen and otherwise prefers an attached external display. Its menu includes Reload.
+
+| Say | Screen result |
+| --- | --- |
+| “Hey Monday, make a three-step checklist for packing my camera bag” | A Codex checklist. Say “check off step two” while it is open. |
+| “Hey Monday, compare a tripod and a gimbal for an interview” | A comparison card. |
+| “Hey Monday, show my saved cards” | Recent general answers stored on this display. |
+| “Hey Monday, catch me up” | The current brief with dates for the source records. |
+| “Hey Monday, check my Gmail inbox” | A temporary sourced card when the connected account answers. |
+| “Hey Monday, which MCPs are connected?” | Configuration and sign-in status, including untested local servers. |
+| “Hey Monday, show my recent credit card purchases” | The five most recent purchases in the last imported card export. |
+| “Hey Monday, close out” | Return to the clock and board. |
+
+Ask Monday accepts the same requests with the keyboard. Saved holds general cards on this
+display. Purchase activity and connected-app results are transient. Privacy mode hides
+assistant content on the screen.
+
+The purchase card's **Import card CSV** accepts Apple Card and Chase credit card activity
+exports in USD. A new import replaces the previous snapshot. Monday keeps up to 30
+purchase records in a private file outside Git, excludes payments and credits, and labels
+the newest activity date in the export. It never uses import time as bank freshness.
+The room currently has no automatic bank feed with purchase-level data.
+
 ## 217PM bookings and recent work
 
 The opening tile polls the local board service at `/api/217pm-bookings` every minute

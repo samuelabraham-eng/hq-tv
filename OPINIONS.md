@@ -30,3 +30,10 @@ Restore the existing board and voice overlay. Retain the locked skin.
 ## 2026-12-07 | The dashboard at startup
 
 Samuel on the existing Monday dashboard: “lets get it all togtheter and up so i can open my computer open it and see useufull things and have it as a useful dashboard with all the systems behind it”. His first example was 217PM booking intake and whether it reaches the dashboard. Show the next real action on the opening screen.
+
+## 2026-12-06 | Using HQ from across the room
+
+- Idle: “i can see usufull info the time etc like a dashboard”.
+- Answers: “pull up my recent credit card purchases and itll pull it up AND VISUALIZE IT on the screen”. Make the answer readable from across the room.
+- “a very SMART os dashboard”. Give requests their own usable visual result.
+- “monday/samuelHQ/all our systems etc. can all be one place connected voice controlled”

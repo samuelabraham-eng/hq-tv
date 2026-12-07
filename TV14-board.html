@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" href="data:,">
 <title>samuel hq board</title>
+<script src="/card-import.js" defer></script>
+<script src="/system-cards.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -93,6 +95,9 @@ body.privacy .privshow{display:inline}
 .t.gold .lab{color:var(--onAccentDim)}
 .t.gold .big,.t.gold .mid{color:var(--onAccent)}
 .t.gold .sub{color:var(--onAccentDim)}
+.t.host-action{border-left:3px solid var(--accent);justify-content:center;padding-left:clamp(14px,1.5vw,30px)}
+.t.host-action .lab{color:var(--accent)}
+.t.host-action .mid{font-size:clamp(23px,min(2.5vw,4.5vh),48px)}
 .t.hot{border-color:var(--alert)}
 .t.hot .lab{color:var(--alert)}
 .t.hot .big,.t.hot .mid{color:var(--alert)}
@@ -223,34 +228,105 @@ body.privacy .booking-summary .privshow{display:block}
 .veil{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.86);display:grid;place-items:center;
   opacity:0;pointer-events:none;transition:opacity .25s;padding:6vw}
 .veil.show{opacity:1;pointer-events:auto}
-/* The card holds a STABLE size while she talks. Found the hard way on Sept 24:
-   a growing transcript pushed the footer down between aiming at the mute button
-   and pressing it, so the press landed on the board behind. The one control he
-   reaches for when she is misbehaving must never move while she misbehaves. */
-.wake{position:relative;background:var(--tile);border:1px solid var(--line);border-left:3px solid var(--accent);
-  padding:2vw 2.4vw;max-width:min(60ch,86vw);width:100%;min-height:min(38vh,340px);max-height:78vh;
-  display:flex;flex-direction:column;gap:1vh;justify-content:flex-start}
-.wake .wx{position:absolute;top:1vw;right:1vw;width:2.6vw;height:2.6vw;min-width:34px;min-height:34px;
-  border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--dim);
-  display:grid;place-items:center;cursor:pointer;touch-action:manipulation;padding:.5vw}
-.wake .wx:hover,.wake .wx:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
-.wake .wx svg{width:100%;height:100%}
-.orbwrap{display:flex;align-items:center;gap:.8vw}
-.borb{width:1vw;height:1vw;min-width:12px;min-height:12px;border-radius:50%;background:var(--accent)}
-.bst{font-size:clamp(9px,.9vw,15px);letter-spacing:.16em;color:var(--accent);font-weight:700;text-transform:uppercase}
-.heard{font-size:clamp(15px,2.1vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.15;
-  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:0 0 auto}
-.heard.dim{color:var(--dim);font-weight:500}
-.reply{font-size:clamp(11px,1.25vw,21px);color:var(--dim);font-weight:500;line-height:1.5;
-  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;
-  flex:1 1 auto;min-height:0}
-.wake .foot{display:flex;align-items:center;justify-content:space-between;gap:1vw;
-  font-size:clamp(9.5px,1vw,16px);color:var(--dim);font-weight:500;margin-top:auto;
-  padding-top:.5vh;flex:0 0 auto}
-.wmute{background:transparent;border:1px solid var(--line);color:var(--dim);padding:.35vw .9vw;
-  font-family:inherit;font-size:inherit;font-weight:500;cursor:pointer;border-radius:6px;
-  min-height:32px;touch-action:manipulation}
-.wmute:hover,.wmute:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+/* Keep the controls in place while an answer streams or the ledger grows. */
+.veil{padding:clamp(12px,4vw,76px)}
+.veil:not(.show){visibility:hidden}
+.wake{position:relative;width:min(100%,1180px);height:min(78vh,790px);min-height:min(38vh,340px);
+  background:var(--tile);border:var(--border);border-top:3px solid var(--accent);
+  padding:clamp(20px,2.65vw,48px);display:flex;flex-direction:column;gap:clamp(12px,1.7vh,22px)}
+.whead,.wake .foot,.orbwrap,.purchase-summary,.ask-entry{display:flex;align-items:center}
+.whead,.wake .foot,.purchase-summary{justify-content:space-between;gap:16px}
+.orbwrap{gap:12px}
+.borb{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.bst,.wbrand{font-size:clamp(12px,.91vw,17px);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.wbrand{color:var(--bone)}
+.bst{color:var(--accent);border-left:var(--border);padding-left:12px}
+.wake button,.ask-btn{min-height:44px;background:transparent;border:var(--border);font:inherit;color:var(--bone);
+  padding:0 15px;cursor:pointer;touch-action:manipulation}
+.answer-body:focus-visible{outline:1px dotted var(--accent);outline-offset:4px}
+.wake button:focus-visible,.ask-btn:focus-visible,.ask-entry input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wake button:hover,.ask-btn:hover{border-color:var(--accent)}
+.wake .wx{width:44px;height:44px;padding:11px;border-radius:50%;color:var(--dim);flex:none}
+.wake .wx svg{display:block;width:100%;height:100%}
+.answer-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;
+  flex-direction:column;justify-content:safe center;gap:12px}
+.heard{font-size:clamp(22px,3.2vw,56px);font-weight:800;letter-spacing:-.045em;line-height:1.12;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none;overflow-wrap:anywhere}
+.heard.dim{color:var(--dim)}
+.wake.has-reply .heard{font-size:clamp(16px,1.35vw,25px);font-weight:500;color:var(--dim);letter-spacing:0}
+.reply{font-size:clamp(23px,2.25vw,40px);font-weight:500;line-height:1.36;letter-spacing:-.023em;
+  white-space:pre-line;overflow-wrap:anywhere}
+.reply:empty,.purchase-view[hidden],.ask-box[hidden],.wake.has-purchases .heard,.wake.has-purchases .reply,
+.wake.composing .heard,.wake.composing .reply{display:none}
+.wake .foot{margin-top:auto;border-top:var(--border);padding-top:clamp(8px,1.5vh,20px);
+  color:var(--dim);font-size:clamp(13px,1.02vw,18px);flex:none}
+.wake .wmute[hidden]{display:none}
+.wake .wmute{min-height:40px;color:var(--dim);font-size:inherit}
+.saved-btn{border:0;color:var(--dim)}
+.ask-btn{font-size:inherit;min-height:32px;color:var(--accent);font-weight:700;white-space:nowrap}
+.ask-entry{gap:8px;align-items:stretch;margin:18px 0}
+.ask-entry input{min-width:0;flex:1;background:var(--ground);border:var(--border);padding:12px 14px;color:var(--bone);font:inherit}
+.ask-entry button{color:var(--accent)}
+.ask-box h2,.purchase-title{font-size:clamp(27px,3vw,55px);font-weight:800;line-height:1.04;letter-spacing:-.045em}
+.ask-box p{font-size:clamp(14px,1.14vw,20px);color:var(--dim);margin-top:12px}
+.ask-box .example{font-size:clamp(14px,1.14vw,20px);color:var(--accent)}
+.purchase-view{padding:.3em 0}
+.purchase-summary{align-items:flex-end;margin-bottom:clamp(12px,2.3vh,26px)}
+.purchase-source{font-size:clamp(13px,1.1vw,20px);color:var(--dim);margin-top:7px;line-height:1.4}
+.purchase-total{flex:none;text-align:right;font-size:clamp(24px,2.7vw,48px);font-weight:700;line-height:1.15;letter-spacing:-.04em}
+.purchase-total small{display:block;font-size:clamp(12px,.98vw,17px);font-weight:500;letter-spacing:0;color:var(--dim)}
+.purchase-list{list-style:none}
+.purchase-row{display:grid;grid-template-columns:4.8em minmax(0,1fr) 20% minmax(5em,auto);gap:1em;
+  align-items:center;border-top:var(--border);padding:clamp(7px,1.25vh,17px) 0;font-size:clamp(16px,1.45vw,26px)}
+.purchase-date{font-size:.82em;color:var(--dim)}
+.purchase-merchant{font-weight:700;overflow-wrap:anywhere;line-height:1.18}
+.purchase-track{height:4px;background:var(--line);display:block}
+.purchase-mark{height:100%;display:block;background:var(--accent)}
+.purchase-amount{text-align:right;font-variant-numeric:tabular-nums}
+.purchase-message{font-size:clamp(19px,1.8vw,34px);line-height:1.38;max-width:35em;margin-top:1.2em}
+.purchase-message:empty,.purchase-private,.visual-private{display:none}
+.wake.has-artifact .heard,.wake.has-artifact .reply,.artifact-view[hidden]{display:none}
+.artifact-kicker{display:flex;align-items:center;gap:14px;font-size:clamp(12px,1.04vw,18px);
+  font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin:0 0 .6em}
+.artifact-kicker span+span{letter-spacing:0;text-transform:none;color:var(--dim);font-weight:500}
+.artifact-title{font-size:clamp(28px,3.1vw,54px);font-weight:800;line-height:1.07;letter-spacing:-.045em;overflow-wrap:anywhere}
+.artifact-summary{color:var(--dim);font-size:clamp(16px,1.25vw,22px);margin:.45em 0 0;line-height:1.4}
+.artifact-summary:empty,.artifact-rows:empty{display:none}
+.artifact-rows{padding:0;margin:clamp(12px,2vh,26px) 0 0;list-style:none;display:grid;gap:0}
+.artifact-item{border-top:var(--border);padding:clamp(7px,1.15vh,15px) 0;display:flex;align-items:baseline;
+  gap:14px;overflow-wrap:anywhere;font-size:clamp(17px,1.4vw,26px)}
+.artifact-item strong{display:block;font-weight:700;letter-spacing:-.02em}
+.artifact-detail{display:block;font-size:clamp(15px,1.12vw,20px);color:var(--dim);line-height:1.35;margin-top:.15em}
+.artifact-detail:empty{display:none}
+.artifact-item label{display:flex;gap:13px;align-items:baseline;cursor:pointer;padding:2px 0;width:100%}
+.artifact-item input{appearance:none;width:1.04em;height:1.04em;border:2px solid var(--dim);border-radius:3px;
+  background:transparent;align-self:flex-start;margin-top:.18em;flex:none;font-size:inherit;display:grid;place-content:center;cursor:pointer}
+.artifact-item input:checked{background:var(--accent);border-color:var(--accent)}
+.artifact-item input:checked::after{content:"";width:.48em;height:.23em;border-left:2px solid var(--onAccent);
+  border-bottom:2px solid var(--onAccent);transform:translateY(-1px) rotate(-45deg)}
+.artifact-item input:checked+span strong{color:var(--dim);text-decoration:line-through}
+.artifact-item input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.artifact-n{font-size:.88em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.artifact-rows.comparison .artifact-item{display:grid;grid-template-columns:minmax(5em,1fr) 2.2fr}
+.artifact-rows.comparison .artifact-detail{margin:0}
+.artifact-item .saved-item{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;
+  gap:14px;padding:5px 0;border:0;font-size:inherit;font-weight:700}
+.saved-item small{font-size:.75em;color:var(--dim);font-weight:500;white-space:nowrap}
+body.privacy .wake .heard,body.privacy .wake .reply,body.privacy .artifact-view{display:none}
+body.privacy .wake:not(.has-purchases):not(.composing) .visual-private{display:block;font-size:clamp(19px,1.8vw,34px)}
+
+.wake #cardImport{display:block;margin-top:14px;min-height:36px;font-size:clamp(13px,1.05vw,18px);color:var(--accent)}
+#cardImport[hidden],body.privacy .purchase-list,body.privacy .purchase-total,body.privacy .purchase-source,
+body.privacy .purchase-message,body.privacy .wake #cardImport{display:none}
+body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
+@media(max-width:650px){
+  .wake{height:min(78vh,660px);padding:18px;gap:12px}.monday .hint{display:none}
+  .purchase-summary{display:block}.purchase-total{display:flex;align-items:baseline;gap:8px;text-align:left;margin-top:14px}
+  .purchase-row{grid-template-columns:3.5em minmax(0,1fr) auto;gap:.55em}.purchase-track{display:none}
+  .wake .foot{gap:7px}.orbwrap{gap:7px}.bst{padding-left:7px}
+}
+@media(max-height:650px) and (min-width:651px){.wake{height:88vh}.purchase-row{padding:6px 0}}
+@media(prefers-reduced-motion:reduce){.veil{transition:none}}
 
 /* ── the alarm wake screen, TV13's proven path ── */
 .alarm-wake{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:6vw;
@@ -446,15 +522,39 @@ body.privacy .booking-summary .privshow{display:block}
 
 </main>
 
-<div class="veil" id="veil">
-  <div class="wake" id="wake" role="dialog" aria-label="monday">
-    <button class="wx" id="wakeClose" type="button" aria-label="close monday">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="orbwrap"><span class="borb"></span><span class="bst" id="wState">listening</span></div>
-    <div class="heard dim" id="wHeard">go ahead</div>
-    <div class="reply" id="wReply"></div>
-    <div class="foot"><span>say &ldquo;close out&rdquo;, or press X</span><button class="wmute" id="wakeMute" type="button">mute 30 min</button></div>
+<div class="veil" id="veil" aria-hidden="true" inert>
+  <div class="wake" id="wake" role="dialog" aria-modal="true" aria-label="monday">
+    <div class="whead">
+      <div class="orbwrap"><span class="borb"></span><span class="wbrand">Monday</span><span class="bst" id="wState">listening</span></div>
+      <button class="wx" id="wakeClose" type="button" aria-label="Close Monday">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="answer-body" id="answerBody" tabindex="0" aria-label="Monday answer">
+      <div class="heard dim" id="wHeard">go ahead</div>
+      <div class="reply" id="wReply" aria-live="polite"></div>
+      <section class="purchase-view" id="purchaseView" hidden aria-labelledby="purchaseTitle">
+        <div class="purchase-summary"><div><h2 class="purchase-title" id="purchaseTitle">recent card purchases</h2>
+          <p class="purchase-source" id="purchaseSource"></p></div><div class="purchase-total" id="purchaseTotal"></div></div>
+        <ul class="purchase-list" id="purchaseList"></ul><p class="purchase-message" id="purchaseMessage"></p>
+        <p class="purchase-private">Card details are hidden while privacy is on.</p>
+        <button type="button" id="cardImport" hidden>Import card CSV</button>
+      </section>
+      <section class="artifact-view" id="artifactView" hidden aria-labelledby="artifactTitle">
+        <div class="artifact-kicker"><span id="artifactKind"></span><span id="artifactCount"></span></div>
+        <h2 class="artifact-title" id="artifactTitle"></h2>
+        <p class="artifact-summary" id="artifactSummary"></p>
+        <ul class="artifact-rows" id="artifactRows"></ul>
+      </section>
+      <p class="visual-private">Your answer is hidden while privacy is on.</p>
+      <form class="ask-box" id="askBox" hidden>
+        <h2><label for="askInput">ask Monday</label></h2>
+        <div class="ask-entry"><input id="askInput" type="text" maxlength="600" autocomplete="off" placeholder="What would you like to know?"><button type="submit">Ask</button></div>
+        <button class="example" id="askPurchases" type="button">Show recent card purchases</button>
+        <p id="askNotice" role="status"></p>
+      </form>
+    </div>
+    <div class="foot"><span id="wakeHint">Say “close out” to return to the board.</span><button class="wmute" id="wakeType" type="button" hidden>Ask another</button><button class="wmute" id="wakeMute" type="button">mute 30 min</button></div>
   </div>
 </div>
 
@@ -463,6 +563,8 @@ body.privacy .booking-summary .privshow{display:block}
   <span class="st" id="mState">offline</span>
   <span class="tx idle" id="mText">monday is not running</span>
   <span class="hint" id="mHint">say &ldquo;monday&rdquo; &middot; &ldquo;close out&rdquo; to end</span>
+  <button class="ask-btn saved-btn" id="mSaved" type="button">Saved</button>
+  <button class="ask-btn" id="mAsk" type="button">Ask Monday</button>
   <button class="unmute" id="mUnmute" type="button">unmute</button>
 </div>
 
@@ -884,18 +986,27 @@ function markConnectionsUnreachable() {
 }
 
 // ---- the gold tile. One thing. Never a list.
-// Order is deliberate: a dead credential outranks a struggling system, because
-// a credential only he can fix will still be dead tomorrow, while a system in
-// attention is usually the machine already working on it.
+// Protect the TV host first, then show the most actionable verified item.
 var lastNeedInputs = null;
 var pendingInquiryCount = null;
 
-function renderNeedsYou(worstConn, systems, moneyBlock, today) {
+function renderNeedsYou(worstConn, systems, today) {
   var tile = $('tNeed'), lab = $('needLab'), mid = $('needMid'), sub = $('needSub');
   var down = (systems || []).filter(function (s) { return SYS_DOWN.indexOf(s.state) >= 0; });
   var att = (systems || []).filter(function (s) { return s.state === 'attention'; });
 
   tile.className = 't w2 gold';
+  var host = down.find(function (s) { return s.name === 'power' || s.name === 'disk'; });
+  if (host) {
+    tile.className = 't w2 host-action';
+    var battery = host.name === 'power' && /on battery/i.test(host.detail || '');
+    lab.textContent = battery ? 'TV POWER' : 'TV MAC';
+    mid.textContent = battery ? 'Plug in the MacBook' :
+      (host.name === 'disk' ? 'Free up space on the MacBook' : 'Check the MacBook power');
+    var percent = battery && (host.detail || '').match(/(\d{1,3})%/);
+    sub.textContent = percent ? 'Battery at ' + percent[1] + '%.' : host.detail || '';
+    return;
+  }
   if (worstConn) {
     lab.textContent = 'NEEDS YOU';
     mid.textContent = worstConn.headline || (worstConn.label + ' needs you');
@@ -914,19 +1025,6 @@ function renderNeedsYou(worstConn, systems, moneyBlock, today) {
     sub.textContent = down[0].detail || '';
     return;
   }
-  if (moneyBlock && moneyBlock.state === 'stale') {
-    lab.textContent = 'NEEDS YOU';
-    mid.textContent = 'the money feed went quiet';
-    sub.textContent = moneyBlock.headline || 'numbers below are older than a day';
-    return;
-  }
-  if (att.length) {
-    tile.className = 't w2';
-    lab.textContent = 'WORTH A LOOK';
-    mid.textContent = att[0].name.replace(/_/g, ' ') + ' · ' + (att[0].detail || '');
-    sub.textContent = att.length > 1 ? (att.length - 1) + ' more in attention' : 'nothing else is asking';
-    return;
-  }
   var check = today && today.school_check;
   if (check && check.ready_for_review.length) {
     lab.textContent = 'READY FOR YOUR REVIEW';
@@ -942,17 +1040,31 @@ function renderNeedsYou(worstConn, systems, moneyBlock, today) {
     sub.textContent = [next.course, dayLabel(next.date)].filter(Boolean).join(' · ');
     return;
   }
+  var attention = att.find(function (s) { return s.name === 'power' || s.name === 'disk' || s.name === 'monday'; });
+  if (attention) {
+    tile.className = 't w2';
+    lab.textContent = 'WORTH A LOOK';
+    mid.textContent = attention.name === 'disk' ? 'Check free space on the MacBook' : 'Check ' + attention.name;
+    sub.textContent = attention.detail || '';
+    return;
+  }
   tile.className = 't w2 calm';
   lab.textContent = 'NEEDS YOU';
   mid.textContent = 'No action reported';
   sub.textContent = 'Check Connections for feed coverage.';
 }
 
-function renderSystems(systems) {
+function renderSystems(systems, connections) {
   var g = $('sysGrid');
   g.innerHTML = '';
   var missing = [];
   (systems || []).forEach(function (s) {
+    if (s.name === 'claude_auth' && connections && Array.isArray(connections.rows)) {
+      var cli = connections.rows.find(function (r) { return r.key === 'claude_cli'; });
+      if (cli && (cli.state === 'stale' || cli.state === 'unknown')) {
+        s = {name:'claude cli',state:'unknown',detail:'Current login unverified'};
+      }
+    }
     if (s.state === 'unknown' && s.detail === 'not reported') {
       missing.push((s.name || '').replace(/_/g, ' '));
       return;
@@ -995,7 +1107,7 @@ function renderMoney(m) {
     $('spendSub').textContent = (m && m.headline) || 'money feed has not run yet';
     lab.textContent = 'MONEY OUT, EVERY MONTH';
     rows.innerHTML = '<div class="row dim"><span class="nm">no bank data yet</span><span class="st">\u00b7</span></div>';
-    sub.textContent = 'the money-feed task seeds this every morning';
+    sub.textContent = 'Bank activity has not been checked.';
     return;
   }
 
@@ -1131,7 +1243,7 @@ function renderAlerts(alerts) {
     return;
   }
   alerts.slice(0, 4).forEach(function (a) {
-    var r = tileRow(el, a.text || '', a.side || '', 'wrap');
+    var r = tileRow(el, a.text || '', a.side || '', a.severity === 'history' ? 'wrap dim' : 'wrap');
     if (a.severity === 'critical') r.querySelector('.nm').style.color = 'var(--alert)';
   });
 }
@@ -1216,10 +1328,10 @@ document.querySelectorAll('button[data-workspace]').forEach(function (button) {
 
 function renderBoard(d) {
   var worstConn = renderConnections(d.connections);
-  renderSystems(d.systems);
+  renderSystems(d.systems, d.connections);
   renderMoney(d.money);
   renderUpdates(d.updates, d.money);
-  lastNeedInputs = [worstConn, d.systems, d.money, d.today];
+  lastNeedInputs = [worstConn, d.systems, d.today];
   renderNeedsYou(...lastNeedInputs);
   renderToday(d.today);
   renderAlerts(d.alerts);
@@ -1370,11 +1482,18 @@ poll();
 setInterval(poll, 15000);
 // ---- Monday, over her own websocket. Absent daemon = honest "offline". ----
 
-// ---- the X. Saying "close out" is the one control that needs her to be hearing
-// him correctly, which is exactly the case where she is not, so the card gets a
-// real button: it hides instantly here AND cancels her turn on the daemon.
-var suppressVeilUntil = 0;
-var mutedUntil = 0;
+var ws = null, retry = null;
+var hideTimer = null, hideDeadline = 0, suppressVeilUntil = 0;
+var micAvailable = null, mutedUntil = 0, composing = false, turnState = 'idle';
+var returnFocus = null, browsingSaved = false, shownArtifact = null, stepContext = null;
+var ARTIFACT_KEY = 'samuel-hq-monday-artifacts-v1';
+var KIND_NAMES = {checklist:'Checklist', comparison:'Comparison', outline:'Outline', answer:'Answer'};
+var savedArtifacts = [];
+try {
+  var stored = JSON.parse(localStorage.getItem(ARTIFACT_KEY) || '[]');
+  if (Array.isArray(stored)) savedArtifacts = stored.map(normalizeArtifact).filter(function (a) { return a && !a.private; }).slice(0,8);
+} catch (e) {}
+var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking' };
 
 function sendMonday(message) {
   try {
@@ -1383,13 +1502,52 @@ function sendMonday(message) {
   return false;
 }
 
-function closeWake() {
-  clearTimeout(hideTimer);
-  suppressVeilUntil = Date.now() + 1500;
-  $('veil').classList.remove('show');
+function clearAnswer() {
   $('wHeard').textContent = 'go ahead';
   $('wHeard').className = 'heard dim';
   $('wReply').textContent = '';
+  $('artifactView').hidden = true;
+  shownArtifact = null;
+  ['artifactKind','artifactCount','artifactTitle','artifactSummary','artifactRows'].forEach(function (id) {
+    $(id).replaceChildren();
+  });
+  $('purchaseView').hidden = true;
+  $('cardImport').hidden = true;
+  ['purchaseSource','purchaseTotal','purchaseList','purchaseMessage'].forEach(function (id) {
+    $(id).replaceChildren();
+  });
+  $('wake').classList.remove('has-purchases','has-reply','has-artifact');
+  $('answerBody').scrollTop = 0;
+  hideDeadline = 0;
+}
+
+function displayWake() {
+  if (!$('veil').classList.contains('show')) returnFocus = document.activeElement;
+  $('veil').inert = false;
+  $('veil').setAttribute('aria-hidden', 'false');
+  $('veil').classList.add('show');
+}
+
+function hideWake() {
+  clearTimeout(hideTimer);
+  stepContext = null;
+  if ($('veil').contains(document.activeElement)) {
+    var target = returnFocus && returnFocus !== document.body ? returnFocus : $('mAsk');
+    target.focus({preventScroll:true});
+  }
+  $('veil').classList.remove('show');
+  $('veil').inert = true;
+  $('veil').setAttribute('aria-hidden', 'true');
+  composing = false; browsingSaved = false;
+  $('askBox').hidden = true;
+  $('askInput').value = '';
+  $('wake').classList.remove('composing');
+  clearAnswer();
+}
+
+function closeWake() {
+  suppressVeilUntil = Date.now() + 1500;
+  hideWake();
   sendMonday({ type: 'cancel' });
 }
 
@@ -1398,105 +1556,362 @@ function muteMonday(minutes) {
   if (minutes > 0) closeWake();
 }
 
+function openComposer() {
+  clearTimeout(hideTimer);
+  clearAnswer();
+  suppressVeilUntil = 0;
+  composing = true; browsingSaved = false;
+  $('wake').classList.add('composing');
+  $('askBox').hidden = false;
+  $('askNotice').textContent = ws && ws.readyState === 1 ? '' : 'Monday is offline. Reconnecting…';
+  $('wState').textContent = 'keyboard';
+  $('wakeHint').textContent = 'Press Escape to return to the board.';
+  displayWake();
+  paintStatus();
+  $('askInput').focus({preventScroll:true});
+}
+
+function sendQuestion(text) {
+  var question = text.trim();
+  if (!question) { $('askInput').focus(); return; }
+  var utterance = /^(hey +)?monday\b/i.test(question) ? question : 'Hey Monday, ' + question;
+  if (!sendMonday({type:'simulate', utterance:utterance})) {
+    if (!composing) openComposer();
+    $('askNotice').textContent = 'Monday is offline. Try again when it reconnects.';
+    return;
+  }
+  composing = false; browsingSaved = false;
+  $('askBox').hidden = true;
+  $('askInput').value = '';
+  $('wake').classList.remove('composing');
+  beginQuestion(question);
+  setMonday('thinking');
+  $('answerBody').focus({preventScroll:true});
+}
+
 $('wakeClose').addEventListener('click', closeWake);
 $('wakeMute').addEventListener('click', function () { muteMonday(30); });
 $('mUnmute').addEventListener('click', function () { muteMonday(0); });
-document.addEventListener('keydown', function (event) {
-  if (event.key === 'Escape' && $('veil').classList.contains('show')) closeWake();
+$('mAsk').addEventListener('click', openComposer);
+$('wakeType').addEventListener('click', openComposer);
+$('askPurchases').addEventListener('click', function () { sendQuestion('Show my recent credit card purchases'); });
+$('askBox').addEventListener('submit', function (e) { e.preventDefault(); sendQuestion($('askInput').value); });
+document.addEventListener('card-imported', function () {
+  if (!$('purchaseView').hidden) sendQuestion('Show my recent credit card purchases');
+});
+document.addEventListener('keydown', function (e) {
+  if ($('veil').classList.contains('show') && !document.querySelector('dialog[open]')) {
+    if (e.key === 'Escape') { e.preventDefault(); closeWake(); return; }
+    if (e.key === 'Tab' && !$('wakeAlarm').classList.contains('show')) {
+      var targets = Array.from($('wake').querySelectorAll('button,input,[tabindex="0"]')).filter(function (el) {
+        return !el.disabled && el.getClientRects().length > 0;
+      });
+      var index = targets.indexOf(document.activeElement);
+      if (index === -1 || (e.shiftKey ? index === 0 : index === targets.length-1)) {
+        e.preventDefault(); targets[e.shiftKey ? targets.length-1 : 0].focus();
+      }
+    }
+  }
 });
 
-var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking' };
-var hideTimer = null;
-var micAvailable = null;
-
-function setMonday(state, text) {
-  if (state === 'idle' && mutedUntil > Date.now()) {
-    var mins = Math.max(1, Math.round((mutedUntil - Date.now()) / 60000));
-    var el0 = $('monday');
-    el0.className = 'monday muted';
-    $('mState').textContent = 'muted';
-    $('mText').textContent = 'monday is muted for ' + mins + ' more min';
-    $('mText').className = 'tx idle';
-    $('mHint').textContent = 'she is not listening';
-    paintVeil('idle');
-    return;
-  }
-  if (state === 'idle' && micAvailable !== true) {
-    state = 'down';
-    text = micAvailable === false ? 'microphone unavailable' : 'checking microphone';
-  }
-  var el = $('monday');
-  el.className = 'monday ' + state;
+function paintStatus() {
+  var handsFree = micAvailable === true && mutedUntil <= Date.now();
+  $('wakeMute').hidden = !handsFree || composing;
+  $('wakeType').hidden = handsFree || composing;
+  var state = turnState, text = 'Say “Hey Monday”';
+  var hint = 'Say “Hey Monday, show my recent card purchases.”';
+  if (!ws || ws.readyState !== 1) { state = 'down'; text = 'Monday is offline'; hint = 'Reconnecting…'; }
+  else if (state === 'idle' && mutedUntil > Date.now()) {
+    state = 'muted'; text = 'Microphone muted for ' + Math.ceil((mutedUntil-Date.now())/60000) + ' more min';
+    hint = 'Ask Monday with the keyboard';
+  } else if (state === 'idle' && micAvailable !== true) {
+    state = 'down'; text = micAvailable === false ? 'Microphone unavailable' : 'Checking microphone';
+    hint = 'Ask Monday with the keyboard';
+  } else if (state !== 'idle') { text = LABEL[state] || state; hint = 'Say “close out” to return'; }
+  $('monday').className = 'monday ' + state;
   $('mState').textContent = LABEL[state] || state;
-  var tx = $('mText');
-  tx.textContent = text;
-  tx.className = 'tx' + (state === 'idle' || state === 'down' ? ' idle' : '');
-  paintVeil(state);
+  $('mText').textContent = text;
+  $('mText').className = 'tx' + (state === 'idle' || state === 'down' || state === 'muted' ? ' idle' : '');
+  $('mHint').textContent = hint;
 }
 
-// The card is up for exactly as long as she is in a turn. idle/down drop it,
-// after a short grace period so a finished answer stays readable.
-function paintVeil(state) {
-  var veil = $('veil'), wake = $('wake');
-  wake.className = 'wake ' + state;
-  $('wState').textContent = LABEL[state] || state;
-
+// Retain the answer while speech returns to listening, then give it reading
+// time. Mic heartbeats and idle events must never extend a private card forever.
+function setMonday(state) {
+  turnState = state;
+  paintStatus();
+  if (composing || browsingSaved || Date.now() < suppressVeilUntil) return;
+  var hasAnswer = !!$('wReply').textContent || !$('purchaseView').hidden || !$('artifactView').hidden;
   if (state === 'idle' || state === 'down') {
+    if (!$('veil').classList.contains('show')) return;
+    if (!hideDeadline) hideDeadline = Date.now() + (hasAnswer ? 45000 : 1400);
+    $('wState').textContent = hasAnswer ? 'on screen' : (LABEL[state] || state);
+    $('wakeHint').textContent = micAvailable === true ? 'Say “Hey Monday, close out” to return to the board.' :
+      'Press Escape to return to the board.';
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () {
-      veil.classList.remove('show');
-      $('wHeard').textContent = 'go ahead';
-      $('wHeard').className = 'heard dim';
-      $('wReply').textContent = '';
-    }, 2600);
+    hideTimer = setTimeout(expireAnswer, Math.max(0, hideDeadline - Date.now()));
     return;
   }
-  if (Date.now() < suppressVeilUntil) return;
+  hideDeadline = 0;
   clearTimeout(hideTimer);
-  veil.classList.add('show');
-  if (state === 'listening') $('wReply').textContent = '';
+  $('wState').textContent = state === 'listening' && micAvailable === false ? (hasAnswer ? 'on screen' : 'ready') : LABEL[state] || state;
+  $('wakeHint').textContent = state === 'listening' && hasAnswer
+    ? 'Ask a follow-up, or say “close out”.' : 'Say “close out” to return to the board.';
+  if (micAvailable !== true) $('wakeHint').textContent = 'Press Escape to return to the board.';
+  displayWake();
 }
 
-function showHeard(text) {
-  var h = $('wHeard');
-  h.textContent = text;
-  h.className = 'heard';
+function expireAnswer() {
+  var importer = document.getElementById('cardImportDialog');
+  if (importer && importer.open) {
+    importer.addEventListener('close', function () {
+      if (!$('purchaseView').hidden) {
+        hideDeadline = Date.now() + 45000;
+        hideTimer = setTimeout(expireAnswer,45000);
+      }
+    }, {once:true});
+    return;
+  }
+  hideWake();
 }
 
-function showReply(text) { $('wReply').textContent = text; }
+function beginQuestion(text) {
+  if (Date.now() < suppressVeilUntil) return;
+  if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
+  browsingSaved = false;
+  stepContext = shownArtifact;
+  clearAnswer();
+  $('wHeard').textContent = text;
+  $('wHeard').className = 'heard';
+}
 
-var ws = null, retry = null;
+function moneyText(amount, currency) {
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:currency}).format(amount);
+}
+
+function purchaseDate(value, source) {
+  var parsed = new Date(source ? value : value + 'T12:00:00Z');
+  if (!value || !Number.isFinite(parsed.getTime())) return '';
+  return parsed.toLocaleDateString('en-US', {
+    month:'short', day:'numeric', year:source ? 'numeric' : undefined,
+    timeZone:source ? 'America/New_York' : 'UTC'
+  });
+}
+
+function appendText(parent, tag, cls, text) {
+  var node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+function showPurchases(data) {
+  if (Date.now() < suppressVeilUntil || !data) return;
+  $('artifactView').hidden = true; $('wake').classList.remove('has-artifact');
+  displayWake();
+  $('wake').classList.add('has-purchases');
+  $('purchaseView').hidden = false;
+  $('cardImport').hidden = false;
+  stepContext = null;
+  var list = $('purchaseList'), total = $('purchaseTotal'), source = $('purchaseSource');
+  list.replaceChildren(); total.replaceChildren();
+  var stamped = purchaseDate(data.asOf, true);
+  var stale = data.state === 'stale';
+  source.textContent = stamped ? (stale ? 'Saved export' : 'Card export') + ' · Latest activity ' + stamped : '';
+  var rows = ['ready','stale'].includes(data.state) && Array.isArray(data.rows)
+    ? data.rows.filter(function (r) {
+      return r && typeof r.merchant === 'string' && Number.isFinite(r.amount) && r.amount > 0 &&
+        /^[A-Z]{3}$/.test(r.currency) && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && purchaseDate(r.date,false);
+    }).slice(0,5) : [];
+  var message = data.message || 'No verified card purchases are available.';
+  $('purchaseMessage').textContent = rows.length && !stale ? '' : message;
+  if (!rows.length) return;
+  var sameCurrency = rows.every(function (r) { return r.currency === rows[0].currency; });
+  var largest = Math.max.apply(null, rows.map(function (r) { return r.amount; }));
+  if (sameCurrency && !stale) {
+    var sum = rows.reduce(function (cents,r) { return cents + Math.round(r.amount * 100); }, 0) / 100;
+    total.textContent = moneyText(sum,rows[0].currency);
+    appendText(total,'small','', rows.length === 1 ? '1 purchase shown' : rows.length+' purchases shown');
+  }
+  rows.forEach(function (r) {
+    var row = appendText(list,'li','purchase-row','');
+    appendText(row,'time','purchase-date',purchaseDate(r.date,false)).dateTime = r.date;
+    appendText(row,'span','purchase-merchant',r.merchant);
+    var track = appendText(row,'span','purchase-track','');
+    track.setAttribute('aria-hidden','true');
+    if (sameCurrency) {
+      appendText(track,'span','purchase-mark','').style.width = (r.amount/largest*100) + '%';
+    } else { track.style.visibility = 'hidden'; }
+    appendText(row,'span','purchase-amount',moneyText(r.amount,r.currency));
+  });
+}
+
+// Store bounded, plain-text Codex artifacts on this screen. Financial panels
+// use their own renderer and never enter this history.
+function normalizeArtifact(data) {
+  if (!data || !Object.hasOwn(KIND_NAMES,data.kind) || typeof data.id !== 'string' || !data.id ||
+      typeof data.title !== 'string' || !data.title.trim() || !Array.isArray(data.rows)) return null;
+  var rows = data.rows.filter(function (r) {
+    return r && typeof r.label === 'string' && r.label.trim();
+  }).slice(0,12).map(function (r) {
+    return {label:r.label.slice(0,160),detail:typeof r.detail === 'string' ? r.detail.slice(0,360) : ''};
+  });
+  var checked = Array.isArray(data.checked) ? data.checked.filter(function (n) {
+    return Number.isInteger(n) && n >= 0 && n < rows.length;
+  }) : [];
+  return {id:data.id.slice(0,128),kind:data.kind,title:data.title.slice(0,180),private:data.private === true,
+    source:typeof data.source === 'string' ? data.source.slice(0,60) : '',
+    summary:typeof data.summary === 'string' ? data.summary.slice(0,900) : '',rows:rows,checked:Array.from(new Set(checked))};
+}
+
+function saveShelf() {
+  try { localStorage.setItem(ARTIFACT_KEY,JSON.stringify(savedArtifacts)); } catch (e) {}
+}
+
+function artifactSurface() {
+  clearTimeout(hideTimer);
+  if (composing) { composing = false; $('askBox').hidden = true; $('wake').classList.remove('composing'); }
+  clearAnswer();
+  displayWake();
+  $('artifactView').hidden = false;
+  $('wake').classList.add('has-artifact');
+}
+
+function renderArtifact(item) {
+  artifactSurface();
+  shownArtifact = item;
+  $('artifactKind').textContent = [item.source, KIND_NAMES[item.kind]].filter(Boolean).join(' · ');
+  $('artifactTitle').textContent = item.title;
+  $('artifactSummary').textContent = item.summary;
+  var list = $('artifactRows');
+  list.className = 'artifact-rows '+item.kind;
+  var checklist = item.kind === 'checklist';
+  function progress() { $('artifactCount').textContent = item.checked.length + ' of ' + item.rows.length + ' done'; }
+  if (checklist) progress();
+  item.rows.forEach(function (part,index) {
+    var li = appendText(list,'li','artifact-item','');
+    var body = li;
+    if (checklist) {
+      var label = appendText(li,'label','','');
+      var input = document.createElement('input');
+      input.type = 'checkbox'; input.checked = item.checked.includes(index);
+      input.addEventListener('change',function () {
+        item.checked = item.checked.filter(function (n) { return n !== index; });
+        if (input.checked) item.checked.push(index);
+        progress(); if (!item.private) saveShelf();
+      });
+      label.appendChild(input); body = appendText(label,'span','','');
+    } else if (item.kind === 'outline') {
+      appendText(li,'span','artifact-n',String(index+1).padStart(2,'0'));
+      body = appendText(li,'div','','');
+    } else if (item.kind !== 'comparison') { body = appendText(li,'div','',''); }
+    appendText(body,'strong','',part.label);
+    appendText(body,'span','artifact-detail',part.detail);
+  });
+}
+
+function receiveArtifact(data) {
+  if (Date.now() < suppressVeilUntil) return;
+  var item = normalizeArtifact(data);
+  if (!item) return;
+  if (document.body.classList.contains('privacy')) { artifactSurface(); return; }
+  if (item.private) { stepContext = null; renderArtifact(item); return; }
+  var prior = savedArtifacts.find(function (a) { return a.id === item.id; });
+  if (prior) item.checked = prior.checked.filter(function (i) {
+    return prior.rows[i] && item.rows[i] && item.rows[i].label === prior.rows[i].label;
+  });
+  savedArtifacts = [item].concat(savedArtifacts.filter(function (a) { return a.id !== item.id; })).slice(0,8);
+  stepContext = null; saveShelf(); renderArtifact(item);
+}
+
+function updateChecklist(data) {
+  if (Date.now() < suppressVeilUntil || document.body.classList.contains('privacy')) return;
+  var item = shownArtifact || stepContext;
+  stepContext = null;
+  var index = data && Number.isInteger(data.step) ? data.step-1 : -1;
+  if (!item || item.kind !== 'checklist') {
+    clearAnswer(); displayWake();
+    $('wReply').textContent = 'Open a saved checklist to check off a step.';
+    $('wake').classList.add('has-reply');
+    return;
+  }
+  if (index < 0 || index >= item.rows.length || typeof data.done !== 'boolean') {
+    renderArtifact(item);
+    $('artifactCount').textContent = 'Choose a step from 1 to ' + item.rows.length;
+    return;
+  }
+  item.checked = item.checked.filter(function (n) { return n !== index; });
+  if (data.done) item.checked.push(index);
+  if (!item.private) saveShelf();
+  renderArtifact(item);
+}
+function showShelf(latest) {
+  browsingSaved = !latest;
+  suppressVeilUntil = 0;
+  artifactSurface();
+  $('wState').textContent = 'saved';
+  $('wakeHint').textContent = 'Press Escape or say “Hey Monday, close out”.';
+  if (document.body.classList.contains('privacy')) return;
+  if (latest && savedArtifacts.length) { renderArtifact(savedArtifacts[0]); return; }
+  $('artifactKind').textContent = 'On this screen';
+  $('artifactTitle').textContent = 'saved answers';
+  $('artifactSummary').textContent = savedArtifacts.length ? '' : 'Ask Monday for a checklist, comparison, or plan.';
+  var list = $('artifactRows'); list.className = 'artifact-rows';
+  savedArtifacts.forEach(function (item) {
+    var li = appendText(list,'li','artifact-item','');
+    var btn = appendText(li,'button','saved-item',item.title); btn.type = 'button';
+    appendText(btn,'small','',KIND_NAMES[item.kind]+'  ›');
+    btn.addEventListener('click',function () { renderArtifact(item); $('answerBody').focus({preventScroll:true}); });
+  });
+}
+
+$('mSaved').addEventListener('click',function () { showShelf(false); $('answerBody').focus({preventScroll:true}); });
+
 function connectMonday() {
   try { ws = new WebSocket('ws://127.0.0.1:8765/ws'); } catch (e) { return schedule(); }
   ws.onopen = function () {
-    setMonday('idle', 'say “monday”');
-    try { ws.send(JSON.stringify({ type: 'hello' })); } catch (e) {}
+    micAvailable = null; turnState = 'idle'; paintStatus();
+    if (composing) $('askNotice').textContent = '';
+    sendMonday({type:'hello'});
   };
   ws.onmessage = function (ev) {
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (m.type === 'state') setMonday(m.value, m.value === 'idle' ? 'say “monday”' : '…');
-    else if (m.type === 'transcript' && m.text) { setMonday('listening', m.text); showHeard(m.text); }
-    else if (m.type === 'reply' && m.text) { setMonday('speaking', m.text); showReply(m.text); }
-    else if (m.type === 'mic') {
+    if (m.type === 'state') setMonday(m.value);
+    else if (m.type === 'transcript' && m.text) {
+      suppressVeilUntil = 0; beginQuestion(m.text); setMonday('listening');
+    } else if (m.type === 'reply' && m.text && Date.now() >= suppressVeilUntil) {
+      setMonday('speaking'); $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
+    } else if (m.type === 'mic') {
       micAvailable = !!m.ok;
       mutedUntil = m.muted_until ? new Date(m.muted_until).getTime() : 0;
-      if (mutedUntil > Date.now()) { setMonday('idle', ''); return; }
-      $('mHint').textContent = 'say \u201cmonday\u201d \u00b7 \u201cclose out\u201d to end';
-      setMonday(m.ok ? 'idle' : 'down',
-        m.ok ? 'say “monday”' : 'microphone unavailable');
+      paintStatus();
+    } else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
+    else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
+    else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
+    else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
+    else if (m.type === 'panel' && m.name === 'artifact_step') updateChecklist(m.data);
+    else if (m.type === 'panel' && m.name === 'recall') showShelf(true);
+    else if (m.type === 'dismiss') hideWake();
+    else if (m.type === 'error' && m.text && Date.now() >= suppressVeilUntil) {
+      $('wReply').textContent = m.text; $('wake').classList.add('has-reply');
+      displayWake(); setMonday('down');
     }
-    else if (m.type === 'panel' && m.name === 'alarm') renderAlarm(m.data);
-    else if (m.type === 'error' && m.text) setMonday('down', m.text);
   };
-  ws.onclose = function () { setMonday('down', 'monday is not running'); schedule(); };
+  ws.onclose = function () {
+    micAvailable = null;
+    if (composing) $('askNotice').textContent = 'Monday is offline. Reconnecting…';
+    else if (!browsingSaved) hideWake();
+    turnState = 'idle'; paintStatus(); schedule();
+  };
   ws.onerror = function () { try { ws.close(); } catch (e) {} };
 }
 function schedule() {
   clearTimeout(retry);
   retry = setTimeout(connectMonday, 5000);
 }
-connectMonday();
+window.addEventListener('DOMContentLoaded',connectMonday);
 </script>
 </body>
 </html>

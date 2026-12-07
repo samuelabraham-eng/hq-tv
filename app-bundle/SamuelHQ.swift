@@ -1,5 +1,6 @@
 import Cocoa
 import WebKit
+import UniformTypeIdentifiers
 
 // Samuel HQ.app
 //
@@ -89,14 +90,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         // Default: the external display, because the built in one is the computer
         // he is trying to keep using.
-        let external = screens.filter { $0 != NSScreen.main }
+        let external = screens.filter { CGDisplayIsBuiltin($0.displayID) == 0 }
         return external.max(by: { $0.frame.width < $1.frame.width }) ?? screens.first
     }
 
     private func placeOnScreen(_ screen: NSScreen) {
         window.setFrame(screen.frame, display: true)
-        UserDefaults.standard.set(Int(screen.displayID), forKey: screenKey)
-        UserDefaults.standard.set(screen.localizedName, forKey: screenNameKey)
         applyLevel()
         window.makeKeyAndOrderFront(nil)
     }
@@ -233,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc private func chooseScreen(_ sender: NSMenuItem) {
         guard let screen = NSScreen.screens.first(where: { Int($0.displayID) == sender.tag })
         else { return }
+        UserDefaults.standard.set(Int(screen.displayID), forKey: screenKey)
+        UserDefaults.standard.set(screen.localizedName, forKey: screenNameKey)
         placeOnScreen(screen)
         buildStatusMenu()
         reportMirroring()
@@ -322,6 +323,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping ([URL]?) -> Void) {
+        let origin = frame.securityOrigin
+        guard frame.isMainFrame, origin.protocol == "http", origin.host == "127.0.0.1",
+              origin.port == 9770 else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { result in
+            completionHandler(result == .OK ? panel.urls : nil)
+        }
     }
 
     // Studio authentication belongs to the owner's usual browser. Keep the

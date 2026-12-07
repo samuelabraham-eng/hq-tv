@@ -231,7 +231,11 @@ def test_it_defaults_to_the_external_display():
     swift = app_source()
     body = swift[swift.index("private func targetScreen()"):]
     body = body[:body.index("\n    private func placeOnScreen")]
-    assert "$0 != NSScreen.main" in body
+    assert "CGDisplayIsBuiltin($0.displayID) == 0" in body
+    place = swift.split("private func placeOnScreen", 1)[1].split("private func applyLevel", 1)[0]
+    assert "UserDefaults.standard.set" not in place
+    choose = swift.split("@objc private func chooseScreen", 1)[1].split("@objc", 1)[0]
+    assert "forKey: screenKey" in choose
 
 
 def test_mirrored_displays_are_reported_rather_than_faked():

@@ -105,3 +105,12 @@ Chrome TV render. Microphone unavailable is shown honestly.
 - All 59 source tests passed. The new browser fixtures cover six browser and viewport combinations, including loss and recovery, privacy, Eastern time on a Pacific Mac, workspace success and failure, and reopening a tab. Swift typechecking passed.
 
 The opening screen now uses the dated academic check for work explicitly ready for Samuel's review. The Today tile opens that report and excludes older deadline-mirror items. The Systems tile keeps the known readings visible and puts unreported systems in an expandable list. The installed M5 board showed the Dec 7 check and its two review items, two local system readings and seven expandable missing reports. Desktop and phone checks covered opening the report and expanding the system list.
+
+
+## 2026-12-06 | The M1 room dashboard
+
+The native app is a login item and hosts the board with the clock, system cards,
+Codex checklists, saved answers and transient private results. Selecting a card CSV
+uses the native picker. A verified charger issue now precedes old sign-in evidence.
+Checked the actual loopback page, the native accessibility tree and synthetic screens
+in Chrome and WebKit at TV, laptop and phone sizes. External output was disconnected.
