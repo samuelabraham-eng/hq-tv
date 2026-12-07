@@ -7,10 +7,10 @@
 
 | | |
 |---|---|
-| Stamped | 2026-12-07 00:59 |
+| Stamped | 2026-12-07 03:01 |
 | Stamped from | Samuel’s MacBook Pro |
-| Last commit | 2026-12-07 00:50 |
-| Last commit was | Show model, reasoning and speed on the TV and make interrupted requests dismissible |
+| Last commit | 2026-12-07 01:58 |
+| Last commit was | Keep active work visible through native style, clock and model changes |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -32,7 +32,7 @@ Read it before restyling anything. Never restyle outside it.
 
 Newest first. The top entry is almost always the live build.
 
-- `TV14-board.html` · 2026-12-07 00:47
+- `TV14-board.html` · 2026-12-07 01:50
 - `TV13-live-board.html` · 2026-11-25 19:23
 - `index.html` · 2026-11-07 17:07
 - `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
