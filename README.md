@@ -15,6 +15,8 @@ the page over her local websocket.
 
 ## Monday in the room
 
+Watch [How Monday works](docs/room-guide/how-monday-works.mp4) for a narrated walkthrough from wake phrase to TV screen, including how to add and test a new voice command. The [editable video source](docs/room-guide/source/README.md) renders locally on macOS.
+
 Open Samuel HQ.app on the host Mac. The native window contains the [local board](http://127.0.0.1:9770/).
 The clock stays on the board between requests. The Mac app remembers an explicitly
 chosen screen and otherwise prefers an attached external display. Its menu includes Reload.

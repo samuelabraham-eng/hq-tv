@@ -1,5 +1,9 @@
 # LOG, hq-tv
 
+## 2026-12-06, how Monday works
+
+The [local engineering video](docs/room-guide/how-monday-works.mp4) has nine chapters. It covers wake phrase to screen, Codex and connector roles, live Finances, adding a command and troubleshooting. All 54 narration lines used Monday’s installed Kokoro voice. The [source](docs/room-guide/source/README.md) rebuilds the narration, captions, diagrams and video. The 3:09 MP4 was decoded end to end. Sample data is labeled in the footage.
+
 ## 2026-12-06, reconnect the voice helper after restarting HQ
 
 HQ checks the helper on launch, reopen, activation and Reload. A cold helper gets time to warm up. Continued failures trigger bounded recovery only for the same installed helper. The board distinguishes connecting from confirmed offline and retries a stalled WebSocket handshake. The native lifecycle tests cover a lost LaunchServices open, a helper that exits during warmup and a healthy helper already serving a turn.

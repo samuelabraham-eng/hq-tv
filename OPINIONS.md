@@ -49,3 +49,8 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 ## 2026-12-06 | Room transitions
 
 “i dont want it to just open the box and typing” and “it kinda changes the dashboard into a new artifact showing everything”. He wants a responsive animated scene that covers the wait and a faster model for lighter requests when available.
+
+## 2026-12-06 | Restart and getting started
+
+- Startup: “i restarted samuel HQ but it says monday is not running”. Reopening the room should restore the voice helper and show when its microphone is ready.
+- Walkthrough: “i still dont understand exactly how monday works and runs and etc.” Show the journey from a spoken question to a useful screen in a narrated vertical video. “generate inside codex itself and make the video breakdown everything so i can understand how to enginner this app better”. Use a cheaper model and make the source editable.
