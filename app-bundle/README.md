@@ -77,9 +77,17 @@ wasted a verification pass on Sept 24.
 1. Kickstarts `com.samuel.boardd` and waits for port 9770 rather than opening a
    window onto a dead port. If it stays down it says "starting the live board"
    instead of showing a blank page, and keeps retrying.
-2. Starts Monday.app if she is not up. The board works without her and shows her
-   as offline honestly, so this is a convenience, not a dependency.
+2. Checks Monday's local `/status` and starts the installed `~/Applications/Monday.app`
+   in the background if the service is down. If the same installed helper is
+   present and gives no HTTP response for at least 30 seconds, HQ asks it to quit,
+   forces one exit if needed, and waits for the process to disappear before opening
+   it again. An open that registers no helper gets one retry. A responsive helper
+   keeps running, including while its microphone warms or Codex is working.
 3. Loads the board and, if the displays are mirrored, says so on it.
+
+Bringing HQ forward or choosing **Reload the board** (Cmd+R) checks Monday again.
+HQ waits a minute after a recovery attempt before starting another. The board
+and alarm continue to run during the check.
 
 ## Related
 

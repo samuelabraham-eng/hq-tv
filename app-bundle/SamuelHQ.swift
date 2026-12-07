@@ -23,6 +23,140 @@ private let screenKey = "SamuelHQChosenScreen"
 private let screenNameKey = "SamuelHQChosenScreenName"
 private let onTopKey = "SamuelHQKeepOnTop"
 
+@MainActor
+private struct MondayHelperRecovery {
+    enum Response { case reachable, noListener, unresponsive, unknown }
+    enum Running: Equatable {
+        case absent, other
+        case installed(pid: pid_t, launched: Date)
+    }
+
+    let probe: () async -> Response
+    let running: () -> Running
+    let openInstalled: () -> Bool
+    let stopInstalled: (Running, _ force: Bool) -> Bool
+    let pause: (Duration) async -> Void
+
+    // The first check can coincide with a cold model load or an audio device
+    // opening. Only revisit the same installation after 30 seconds of failures.
+    private let warmupChecks = 15
+
+    func check() async -> Bool {
+        let observed = running()
+        for check in 0...warmupChecks {
+            let response = await probe()
+            guard !Task.isCancelled, response == .noListener || response == .unresponsive else { return false }
+            let current = running()
+            if current == .absent { return await startVoiceHelper() }
+            guard case .installed = observed, current == observed else { return false }
+            if check < warmupChecks { await pause(.seconds(2)) }
+        }
+
+        // LaunchServices holds the original app identity across the daemon's
+        // exec. Give its normal quit request time before forcing it to exit.
+        _ = stopInstalled(observed, false)
+        await waitForExit(of: observed)
+        guard !Task.isCancelled else { return true }
+        if running() == observed {
+            guard stopInstalled(observed, true) else { return true }
+            await waitForExit(of: observed)
+        }
+        _ = await startVoiceHelper()
+        return true
+    }
+
+    private func waitForExit(of observed: Running) async {
+        for _ in 0..<6 {
+            guard !Task.isCancelled, running() == observed else { return }
+            await pause(.seconds(1))
+        }
+    }
+
+    private func startVoiceHelper() async -> Bool {
+        var requested = false
+        for _ in 0..<2 {
+            guard !Task.isCancelled, running() == .absent else { return requested }
+            let response = await probe()
+            guard !Task.isCancelled, response == .noListener, running() == .absent,
+                  openInstalled() else { return requested }
+            requested = true
+
+            for check in 1...warmupChecks {
+                await pause(.seconds(2))
+                guard !Task.isCancelled else { return requested }
+                let response = await probe()
+                switch response {
+                case .reachable, .unknown: return requested
+                case .noListener, .unresponsive: break
+                }
+                // LaunchServices can accept the open while the old instance
+                // is still deregistering. Retry once if no new app appeared.
+                if check >= 3, running() == .absent { break }
+            }
+        }
+        return requested
+    }
+
+    static func live() -> Self {
+        let bundleID = "com.samuel.monday"
+        let installedURL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/Monday.app")
+        let statusURL = URL(string: "http://127.0.0.1:8765/status")!
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.timeoutIntervalForRequest = 2
+        sessionConfig.timeoutIntervalForResource = 2
+        let session = URLSession(configuration: sessionConfig)
+
+        func identity(of app: NSRunningApplication) -> Running {
+            guard !app.isTerminated, app.processIdentifier > 1, app.bundleIdentifier == bundleID,
+                  app.bundleURL?.resolvingSymlinksInPath().path == installedURL.resolvingSymlinksInPath().path,
+                  let launched = app.launchDate else { return .other }
+            return .installed(pid: app.processIdentifier, launched: launched)
+        }
+
+        func running() -> Running {
+            let apps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+                .filter { !$0.isTerminated }
+            if apps.isEmpty { return .absent }
+            guard apps.count == 1, let app = apps.first else { return .other }
+            return identity(of: app)
+        }
+
+        return Self(probe: {
+            var request = URLRequest(url: statusURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
+            request.httpMethod = "HEAD"
+            do {
+                let (_, response) = try await session.data(for: request)
+                // A response of any status proves that the HTTP listener can
+                // still answer. Mic state and ongoing Codex work are independent.
+                return response is HTTPURLResponse ? .reachable : .unknown
+            } catch let error as URLError {
+                switch error.code {
+                case .cannotConnectToHost: return .noListener
+                case .timedOut, .networkConnectionLost: return .unresponsive
+                default: return .unknown
+                }
+            } catch { return .unknown }
+        }, running: running, openInstalled: {
+            guard Bundle(url: installedURL)?.bundleIdentifier == bundleID else { return false }
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.arguments = ["--background"]
+            configuration.activates = false
+            configuration.promptsUserIfNeeded = false
+            configuration.allowsRunningApplicationSubstitution = false
+            NSWorkspace.shared.openApplication(at: installedURL, configuration: configuration, completionHandler: nil)
+            return true
+        }, stopInstalled: { expected, force in
+            guard case let .installed(pid, _) = expected, running() == expected,
+                  let app = NSRunningApplication(processIdentifier: pid), identity(of: app) == expected
+            else { return false }
+            return force ? app.forceTerminate() : app.terminate()
+        }, pause: { duration in
+            try? await Task.sleep(for: duration)
+        })
+    }
+}
+
 /// Keep the bearer in memory and atomically publish its owner-only SHA-256 verifier.
 private func issueRoomDisplayToken(in directory: URL) -> String? {
     do {
@@ -92,6 +226,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var statusItem: NSStatusItem!
     private var attempts = 0
     private var boardLoaded = false
+    private let voiceHelper = MondayHelperRecovery.live()
+    private var voiceHelperCheck: Task<Void, Never>?
+    private var nextVoiceHelperCheck = 0.0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -115,7 +252,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         sender.activate(ignoringOtherApps: true)
+        checkVoiceHelper()
         return false
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if window != nil { checkVoiceHelper() }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        voiceHelperCheck?.cancel()
     }
 
     // MARK: - which display
@@ -309,6 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     @objc private func reloadBoard() {
+        checkVoiceHelper()
         attempts = 0
         boardLoaded = false
         waitForBoard()
@@ -327,30 +474,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         board.executableURL = URL(fileURLWithPath: "/bin/launchctl")
         board.arguments = ["kickstart", "gui/\(getuid())/com.samuel.boardd"]
         try? board.run()
-
-        // A helper already warming its mic counts as running before it binds its port.
-        guard NSRunningApplication.runningApplications(withBundleIdentifier: "com.samuel.monday").isEmpty else { return }
-        var request = URLRequest(url: URL(string: "http://127.0.0.1:8765/status")!)
-        request.timeoutInterval = 1
-        URLSession.shared.dataTask(with: request) { _, response, _ in
-            if (response as? HTTPURLResponse)?.statusCode == 200 { return }
-            DispatchQueue.main.async { [weak self] in self?.startVoiceHelper() }
-        }.resume()
+        checkVoiceHelper()
     }
 
-    private func startVoiceHelper() {
-        let mondayURL = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Applications/Monday.app")
-        guard FileManager.default.fileExists(atPath: mondayURL.path),
-              NSRunningApplication.runningApplications(withBundleIdentifier: "com.samuel.monday").isEmpty else { return }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.arguments = ["--background"]
-        configuration.activates = false
-        NSWorkspace.shared.openApplication(
-            at: mondayURL,
-            configuration: configuration,
-            completionHandler: nil
-        )
+    private func checkVoiceHelper() {
+        guard voiceHelperCheck == nil, ProcessInfo.processInfo.systemUptime >= nextVoiceHelperCheck else { return }
+        voiceHelperCheck = Task { [weak self] in
+            guard let self else { return }
+            if await self.voiceHelper.check() {
+                self.nextVoiceHelperCheck = ProcessInfo.processInfo.systemUptime + 60
+            }
+            self.voiceHelperCheck = nil
+        }
     }
 
     private func waitForBoard() {

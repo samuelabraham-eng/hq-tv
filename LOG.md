@@ -1,5 +1,9 @@
 # LOG, hq-tv
 
+## 2026-12-06, reconnect the voice helper after restarting HQ
+
+HQ checks the helper on launch, reopen, activation and Reload. A cold helper gets time to warm up. Continued failures trigger bounded recovery only for the same installed helper. The board distinguishes connecting from confirmed offline and retries a stalled WebSocket handshake. The native lifecycle tests cover a lost LaunchServices open, a helper that exits during warmup and a healthy helper already serving a turn.
+
 ## 2026-12-06, voice-controlled room scenes
 
 The dashboard opens Finances as soon as Monday recognizes the request. An animated ledger gives way to the live response. Overview, Activity and Accounts support voice and on-screen navigation. Financial data stays out of browser storage. Reduced-motion mode uses a static transition. Native approval requests use a per-launch credential. WebKit checks cover populated, disconnected and reduced-motion states at TV, laptop and phone sizes. The [sample recording](docs/reviews/room-voice/finance-scene-demo.gif) uses synthetic records.

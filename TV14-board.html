@@ -215,6 +215,7 @@ body.privacy .booking-summary .privshow{display:block}
 }
 .monday .orb{width:.6vw;height:.6vw;min-width:7px;min-height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto}
 .monday.down .orb{background:var(--alert)}
+.monday.connecting .orb{background:var(--accent)}
 .monday.muted .orb{background:var(--dim)}
 .monday .st{color:var(--accent);letter-spacing:.14em;font-weight:700;
   font-size:clamp(8.5px,.82vw,13px);text-transform:uppercase;flex:0 0 auto}
@@ -820,12 +821,12 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
     <button type="button" id="financeConfirm">Use “Approve for me”</button></div>
 </dialog>
 
-<div class="monday down" id="monday">
+<div class="monday connecting" id="monday">
   <span class="orb"></span>
-  <span class="st" id="mState">offline</span>
+  <span class="st" id="mState">voice</span>
   <span class="room-model" id="mModel" hidden></span>
-  <span class="tx idle" id="mText">monday is not running</span>
-  <span class="hint" id="mHint">say &ldquo;monday&rdquo; &middot; &ldquo;close out&rdquo; to end</span>
+  <span class="tx idle" id="mText">Connecting to Monday</span>
+  <span class="hint" id="mHint"></span>
   <button class="ask-btn saved-btn" id="mSaved" type="button">Saved</button>
   <button class="ask-btn" id="mAsk" type="button">Ask Monday</button>
   <button class="unmute" id="mUnmute" type="button">unmute</button>
@@ -1756,7 +1757,7 @@ try {
   var stored = JSON.parse(localStorage.getItem(ARTIFACT_KEY) || '[]');
   if (Array.isArray(stored)) savedArtifacts = stored.map(normalizeArtifact).filter(function (a) { return a && !a.private; }).slice(0,8);
 } catch (e) {}
-var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking' };
+var LABEL = { idle: 'ready', listening: 'listening', thinking: 'thinking', speaking: 'speaking', connecting: 'voice' };
 
 function nativeRoomToken() {
   if (window !== window.top || location.href !== 'http://127.0.0.1:9770/') return null;
@@ -1936,7 +1937,8 @@ function paintStatus() {
     state = 'muted'; text = 'Microphone muted for ' + Math.ceil((mutedUntil-Date.now())/60000) + ' more min';
     hint = 'Ask Monday with the keyboard';
   } else if (state === 'idle' && micAvailable !== true) {
-    state = 'down'; text = micAvailable === false ? 'Microphone unavailable' : 'Checking microphone';
+    state = micAvailable === false ? 'down' : 'connecting';
+    text = micAvailable === false ? 'Microphone unavailable' : 'Checking microphone';
     hint = 'Ask Monday with the keyboard';
   } else if (state !== 'idle') { text = LABEL[state] || state; hint = 'Say “close out” to return'; }
   $('monday').className = 'monday ' + state;
@@ -2404,8 +2406,14 @@ function showShelf(latest) {
 $('mSaved').addEventListener('click',function () { showShelf(false); $('answerBody').focus({preventScroll:true}); });
 
 function connectMonday() {
-  try { ws = new WebSocket('ws://127.0.0.1:8765/ws'); } catch (e) { return schedule(); }
+  try { ws = new WebSocket('ws://127.0.0.1:8765/ws'); } catch (e) { paintStatus(); return schedule(); }
+  // A frozen helper can accept TCP without completing the WebSocket handshake.
+  var socket = ws;
+  var handshakeTimer = setTimeout(function () {
+    if (socket.readyState === WebSocket.CONNECTING) socket.close();
+  }, 5000);
   ws.onopen = function () {
+    clearTimeout(handshakeTimer);
     micAvailable = null; turnState = 'idle'; paintStatus();
     if (composing) $('askNotice').textContent = '';
     var token = nativeRoomToken();
@@ -2450,6 +2458,7 @@ function connectMonday() {
     }
   };
   ws.onclose = function () {
+    clearTimeout(handshakeTimer);
     $('mModel').textContent = ''; $('mModel').hidden = true;
     micAvailable = null;
     if (composing) $('askNotice').textContent = 'Monday is offline. Reconnecting…';

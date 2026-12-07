@@ -263,10 +263,37 @@ def check(browser, width, height, shots=None):
     context.close()
 
 
+def check_stalled_handshake(browser):
+    context = browser.new_context()
+    context.route('**/*', lambda route: route.abort())
+    context.route(BASE, lambda route: route.fulfill(path=ROOT / 'TV14-board.html', content_type='text/html'))
+    context.route_web_socket('**/ws', lambda socket: socket.on_message(
+        lambda _: socket.send(json.dumps({'type': 'mic', 'ok': True}))))
+    # Reproduce an accepted connection that never receives the HTTP upgrade.
+    context.add_init_script('''
+        const RealSocket = WebSocket;
+        window.WebSocket = class FirstConnectionStalls {
+            static CONNECTING = 0;
+            constructor() { this.readyState = 0; window.WebSocket = RealSocket; }
+            close() { this.readyState = 3; this.onclose(); }
+        };
+    ''')
+    page = context.new_page()
+    page.clock.install()
+    page.goto(BASE)
+    expect(page.locator('#mText')).to_have_text('Connecting to Monday')
+    page.clock.fast_forward(5000)
+    expect(page.locator('#mText')).to_have_text('Monday is offline')
+    page.clock.fast_forward(5000)
+    expect(page.locator('#mText')).to_have_text('Say “Hey Monday”')
+    context.close()
+
+
 if __name__ == '__main__':
     with sync_playwright() as drivers:
         for engine in (drivers.chromium, drivers.webkit):
             browser = engine.launch(channel='chrome') if engine.name == 'chromium' else engine.launch()
+            check_stalled_handshake(browser)
             for width, height in [(1920, 1080), (1280, 720), (390, 844)]:
                 directory = os.getenv('MONDAY_ANSWER_SHOTS') if engine.name == 'chromium' else None
                 check(browser, width, height, Path(directory) if directory else None)
