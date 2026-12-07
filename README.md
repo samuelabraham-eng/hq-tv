@@ -23,6 +23,9 @@ chosen screen and otherwise prefers an attached external display. Reload starts 
 
 | Say | Screen result |
 | --- | --- |
+| “Hey Monday, what's my name?” then “Make it bigger” | The visible text grows in place. Say “Undo that” to reverse the last display change. |
+| “Focus on” followed by a visible label | Highlight a matching heading or row on the current screen. |
+| “Turn this into a checklist” | A short read-only Sol Low turn can rewrite a public answer while you keep reading it. |
 | “Hey Monday, what time is it?” | A large live clock displays digits. A clock request while Codex works keeps the current result visible. |
 | “Hey Monday, text Alex and Jordan saying I’ll bring the camera. Draft it first.” | A private draft shows each recipient and the exact message. Correct a name, address or wording, then click **Send message** or say **“Hey Monday, send this message”** while that revision is on screen. Multiple recipients get separate iMessages. |
 | “Hey Monday, explain why fog forms.” | A preliminary local explanation can appear while Codex prepares its answer. The activity line follows actual Codex events. |
@@ -67,6 +70,8 @@ Private purchase rows stay out of Saved and Codex room conversation history.
 **Model, Reasoning and Speed** show the configured defaults on the dashboard and the actual selection on a routed turn. “Hey Monday, what reasoning effort are you using?” reads the configured choice. In Fast or automatic mode, eligible short questions on 6.3 Astra can run on 6.2 Sol Low. Say “Hey Monday, use standard speed” to keep requests on the selected model. Fast and Ultra describe separate settings.
 
 When Codex holds the original room open, Monday can continue its history in a separate Monday on TV chat. The original stays available in Codex. If a request fails, related waiting commands are cleared. Say “Hey Monday” before asking again or say “Close out” to return to the board.
+
+**Listening** means you can keep talking without repeating “Hey Monday”. The countdown renews after each answer, normally for 45 seconds. The live meter follows mic levels and the words are provisional. A finished phrase can run a command. Say “Close out” to end the conversation or “Deactivate the mic” to stop capture. When the wake prompt returns, say “Hey Monday” again.
 
 Ask a question, then ask a follow-up in the room conversation. Monday displays replies on screen by default. The clock dashboard or the previous answer stays readable while the next general result is pending. The TV shows the model
 reported by Codex, progress as it arrives and tools reported for that turn. A generated

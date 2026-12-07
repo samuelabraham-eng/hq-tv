@@ -162,6 +162,7 @@ async function displayRoomDocument(preview, figure, caption) {
 new MutationObserver(() => {
   paintStatus();
   if (!document.body.classList.contains('privacy')) return;
+  if (roomVoice) clearRoomVoice('wake');
   closeRoomDraft();
   paintRoomHistory(null);
   roomActivityDetail = '';
@@ -569,7 +570,28 @@ function refreshRoomList(list, entries, makeRow) {
     const next = makeRow(entry);
     const current = list.children[index];
     if (!current) list.append(next);
-    else if (!current.isEqualNode(next)) current.replaceWith(next);
+    else if (roomDisplayStyles.has(current)) {
+      const zoom = current.style.getPropertyValue('--room-zoom');
+      if (zoom) next.style.setProperty('--room-zoom',zoom);
+      if (current.dataset.roomLayout) next.dataset.roomLayout = current.dataset.roomLayout;
+      next.toggleAttribute('data-room-focus',current.hasAttribute('data-room-focus'));
+      if (!current.isEqualNode(next)) {
+        // Keep display edits on a live row whose text or value has arrived.
+        const sameRow = current.querySelector('strong')?.textContent === next.querySelector('strong')?.textContent;
+        if (sameRow) {
+          roomDisplayStyles.add(next);
+          for (const change of roomDisplayHistory) {
+            for (const entry of change.before) if (entry[0] === current) entry[0] = next;
+          }
+        } else {
+          next.style.removeProperty('--room-zoom');
+          delete next.dataset.roomLayout;
+          delete next.dataset.roomFocus;
+        }
+        roomDisplayStyles.delete(current);
+        current.replaceWith(next);
+      }
+    } else if (!current.isEqualNode(next)) current.replaceWith(next);
   });
   while (list.children.length > entries.length) list.lastElementChild.remove();
 }
@@ -748,6 +770,7 @@ function showCodexRoom(data) {
       knownPhase && !document.body.classList.contains('privacy') ? roomText(data.summary,160) : '');
     if (data.liveCard) paintFirstRoomView(data.liveCard,'',true);
     if (!liveRoomCard) paintFirstRoomView(data.firstView,lead);
+    if (!$('firstRoomView').hidden) $('firstRoomView').dataset.roomPublic = String(data.public === true);
     if (knownPhase || data.firstView || lead || liveRoomCard) showWorkingRoom();
     return;
   }
@@ -786,6 +809,7 @@ function showCodexRoom(data) {
     } else { drawRoomRows(roomRowsAlongsideChart(rows,chart)); }
     paintRoomDetails(details,states[data.kind]);
   }
+  $('artifactView').dataset.roomPublic = String(data.public === true && ['answer','catalog'].includes(data.kind));
   roomPhase = data.kind === 'approval' ? 'approval' : 'ready';
   if (data.kind === 'approval') showRoomDecision(data);
   else {
@@ -798,3 +822,312 @@ function showCodexRoom(data) {
     }
   }
 }
+const roomDisplayHistory = [];
+let lastRoomSurface = '', roomSurfaceId = '', roomSelectionVersion = 0, roomVoiceNoticeTimer;
+const roomDisplayStyles = new Set();
+const roomBoardLabels = ['Samuel HQ','Next Alarm','217PM Bookings','Inquiries','Next Confirmed Shoot','Needs You',
+  'HQ Status','Systems','Connections','Workspaces','Spent This Month','Today','Alerts','Recent Updates','Money Out, Every Month'];
+const roomDisplayRows = '.artifact-item,.room-chart-row,.purchase-row,.account-list li';
+const roomDisplayLabels = 'h1,h2,h3,.lab,[data-surface-label],.artifact-item strong,.room-chart-label,.purchase-merchant,.account-list li strong';
+
+function visibleRoomNode(node) {
+  if (!node || !node.getClientRects().length) return false;
+  return getComputedStyle(node).visibility === 'visible';
+}
+
+function currentRoomDisplay() {
+  if (!$('veil').classList.contains('show') || (composing && !hasRoomAnswer())) return {kind:'board',root:$('board')};
+  if (document.body.classList.contains('privacy')) return {kind:'private'};
+  if (visibleRoomNode($('roomDraft')) || visibleRoomNode($('roomDecision')) || $('financeConsent').open) return {kind:'private'};
+  if (visibleRoomNode($('roomCompanion'))) return {kind:'clock',root:$('roomCompanion')};
+  if (visibleRoomNode($('purchaseView'))) return {kind:'private',root:$('purchaseView')};
+  if (visibleRoomNode($('sceneWait'))) return {kind:'private'};
+  if (visibleRoomNode($('firstRoomView'))) return {kind:'answer',root:$('firstRoomView')};
+  if (visibleRoomNode($('artifactView'))) {
+    const root = $('artifactView');
+    if (root.dataset.roomError) return {kind:'private',root};
+    if (visibleRoomNode($('roomPreview'))) return {kind:'preview',root};
+    if ($('roomClockDigits')) return {kind:'clock',root};
+    return {kind:roomCatalog ? 'catalog' : 'answer',root};
+  }
+  if (visibleRoomNode($('wReply'))) return {kind:'reply',root:$('wReply')};
+  return {kind:'working'};
+}
+
+function roomDisplayTargets(stage) {
+  const {root,kind} = stage;
+  if (!root) return {};
+  const title = root.querySelector('h1,h2');
+  const chart = root.querySelector('.room-chart:not([hidden])');
+  const primary = kind === 'reply' || root.id === 'roomCompanion' ? root :
+    kind === 'clock' ? root.querySelector('.room-clock') : title;
+  const labels = Array.from(root.querySelectorAll(roomDisplayLabels)).filter(visibleRoomNode);
+  const body = Array.from(root.querySelectorAll('.artifact-summary,.reply,.room-clock,.room-preview,.purchase-total,.dateline,' + roomDisplayRows)).filter(visibleRoomNode);
+  if (kind === 'reply' || root.id === 'roomCompanion') body.push(root);
+  if (kind === 'board') body.push(...root.querySelectorAll('.grid > .t:not([hidden])'));
+  return {primary,title,body,labels,chart};
+}
+
+function reportRoomSurface() {
+  if (!nativeRoomToken()) return;
+  const stage = currentRoomDisplay();
+  const {kind,root} = stage;
+  const data = {kind,labels:[],title:'',summary:''};
+  if (kind === 'board') {
+    const labels = roomDisplayTargets(stage).labels.map(node => node.textContent.trim().toLowerCase());
+    data.labels = ['Dashboard','Clock','Time','Date',...roomBoardLabels.filter(label => labels.includes(label.toLowerCase()))];
+  } else if (kind === 'clock') {
+    data.title = 'Local time';
+    data.labels = ['Clock', 'Local time'];
+    const digits = root.id === 'roomCompanion' ? $('companionClockDigits') : $('roomClockDigits');
+    const period = root.id === 'roomCompanion' ? $('companionClockPeriod') : $('roomClockPeriod');
+    data.summary = [digits.textContent,period.textContent].filter(Boolean).join(' ');
+  } else if (root?.dataset.roomPublic === 'true' && ['reply','answer','catalog'].includes(kind)) {
+    data.title = kind === 'reply' ? root.dataset.surfaceLabel || 'Reply' : roomText(root.querySelector('h2')?.textContent,240);
+    data.summary = roomText(kind === 'reply' ? root.textContent : root.querySelector('.artifact-summary')?.textContent,420);
+    const labels = root.dataset.surfaceLabel ? [root.dataset.surfaceLabel] :
+      roomDisplayTargets(stage).labels.map(node => roomText(node.textContent,120));
+    data.labels = [...new Set(labels.filter(Boolean))].slice(0,12);
+  }
+  if (kind === 'catalog' && !$('roomPages').hidden) data.pages = true;
+  if (['answer','preview'].includes(kind) && !$('roomHistory').hidden) data.history = true;
+  const key = JSON.stringify([data,kind === 'board' ? 0 : roomSelectionVersion]);
+  if (key === lastRoomSurface) return;
+  const surfaceId = crypto.randomUUID();
+  if (sendMonday({type:'room_surface',surfaceId,data})) {
+    lastRoomSurface = key;
+    roomSurfaceId = surfaceId;
+  }
+}
+
+function finishTypedRoomCommand() {
+  if (!answerPending || roomActivityLabel !== 'Request sent') return;
+  finishRoomWait();
+  questionText = '';
+  setMonday('idle');
+}
+
+function showRoomVoiceNotice(text) {
+  const notice = roomText(text,180);
+  if (!notice) return;
+  clearTimeout(roomVoiceNoticeTimer);
+  changeRoomText('roomVoiceNotice',notice);
+  changeRoomText('boardVoiceNotice',notice);
+  paintStatus();
+  roomVoiceNoticeTimer = setTimeout(clearRoomVoiceNotice,4200);
+}
+
+function clearRoomVoiceNotice() {
+  clearTimeout(roomVoiceNoticeTimer);
+  changeRoomText('roomVoiceNotice','');
+  changeRoomText('boardVoiceNotice','');
+  paintStatus();
+}
+
+function clearRoomDisplayEdits(board = false) {
+  for (const node of roomDisplayStyles) {
+    if ($('board').contains(node) && !node.closest('#veil') && !board) continue;
+    node.removeAttribute('data-room-layout');
+    node.removeAttribute('data-room-focus');
+    node.style.removeProperty('--room-zoom');
+    roomDisplayStyles.delete(node);
+  }
+  for (let index = roomDisplayHistory.length - 1; index >= 0; index--) {
+    if (board || roomDisplayHistory[index].anchor.closest('#veil')) roomDisplayHistory.splice(index,1);
+  }
+}
+
+function animateRoomDisplay(node, priorZoom) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  node.getAnimations().filter(effect => effect.id === 'room-display').forEach(effect => effect.cancel());
+  const nextZoom = Number(getComputedStyle(node).zoom);
+  const ratio = priorZoom && nextZoom ? priorZoom / nextZoom : 1;
+  const frames = ratio === 1 ? [{opacity:.8},{opacity:1}] :
+    [{transform:'scale('+ratio+')',transformOrigin:'left top',opacity:.9},
+     {transform:'scale(1)',transformOrigin:'left top',opacity:1}];
+  const motion = node.animate(frames, {duration:160,easing:'cubic-bezier(.2,.7,.3,1)'});
+  motion.id = 'room-display';
+}
+
+function applyRoomTransform(data) {
+  const {op} = data || {};
+  if (!['larger','smaller','focus','reset','undo','chart','list','grid','next','previous'].includes(op)) return;
+  finishTypedRoomCommand();
+  if (Object.hasOwn(data,'surfaceId') && data.surfaceId !== roomSurfaceId) return;
+  const stage = currentRoomDisplay();
+  const {root,kind} = stage;
+  if (!root) { showRoomVoiceNotice('There is no display to adjust right now.'); return; }
+  if (op === 'next' || op === 'previous') {
+    if (kind === 'catalog' && !$(op === 'next' ? 'roomNext' : 'roomPrevious').disabled) moveRoomPage(op);
+    else showRoomVoiceNotice(op === 'next' ? 'There is no next page.' : 'There is no previous page.');
+    return;
+  }
+  if (op === 'undo') {
+    const index = roomDisplayHistory.findLastIndex(change => change.anchor === root);
+    if (index < 0) { showRoomVoiceNotice('There is no display change to undo.'); return; }
+    const [change] = roomDisplayHistory.splice(index,1);
+    const lead = change.before.find(([node]) => node.isConnected)?.[0];
+    const priorZoom = lead && Number(getComputedStyle(lead).zoom);
+    for (const [node,zoom,layout,focused] of change.before) {
+      if (!node.isConnected) continue;
+      if (zoom) node.style.setProperty('--room-zoom',zoom);
+      else node.style.removeProperty('--room-zoom');
+      if (layout) node.dataset.roomLayout = layout;
+      else delete node.dataset.roomLayout;
+      node.toggleAttribute('data-room-focus',focused);
+    }
+    if (lead) animateRoomDisplay(lead,priorZoom);
+    return;
+  }
+  if (op === 'reset') {
+    clearRoomDisplayEdits(kind === 'board');
+    animateRoomDisplay(kind === 'board' ? $('boardDeck') : root);
+    return;
+  }
+
+  const targets = roomDisplayTargets(stage);
+  const target = roomText(data.target,120).toLowerCase() || 'primary';
+  let nodes = [];
+  if (['chart','list','grid'].includes(op)) {
+    const lists = root.querySelectorAll('.artifact-rows:not(:empty),.finance-ledger .purchase-list:not(:empty)');
+    nodes.push(...Array.from(lists).filter(list => visibleRoomNode(list) && !list.querySelector('.room-clock') &&
+      (op !== 'chart' || !!list.querySelector('.purchase-mark'))));
+    if (targets.chart) nodes.push(targets.chart);
+    if (kind === 'board' && op !== 'chart') nodes.push($('boardDeck').querySelector('.grid'));
+  } else if (target === 'all') {
+    nodes = [targets.primary,targets.title,...targets.body];
+  } else if (target === 'body') {
+    nodes = targets.body;
+  } else if (target === 'title') {
+    nodes = [targets.title || targets.primary];
+  } else if (target === 'primary') {
+    nodes = [targets.primary];
+  } else if (kind === 'reply' && (root.dataset.surfaceLabel?.toLowerCase() === target ||
+      (target.length > 2 && root.textContent.toLowerCase().includes(target)))) {
+    nodes = [root];
+  } else if (kind === 'board' && ['clock','time','local time'].includes(target)) {
+    nodes = [$('board').querySelector('.clock')];
+  } else if (kind === 'board' && target === 'dashboard') {
+    nodes = [targets.title];
+  } else if (kind === 'board' && target === 'date') {
+    nodes = [$('date')];
+  } else if (kind === 'clock' && ['clock','time','local time'].includes(target)) {
+    nodes = [targets.primary];
+  } else {
+    const matches = targets.labels.filter(node => roomText(node.dataset.surfaceLabel || node.textContent,120).toLowerCase() === target);
+    nodes = matches.map(node => node.closest(roomDisplayRows + (kind === 'board' ? ',.t,#alarm' : '')) || node);
+  }
+  nodes = [...new Set(nodes)].filter(visibleRoomNode);
+  if (!nodes.length) {
+    showRoomVoiceNotice(op === 'chart' ? 'This display has no chart values.' : 'That part of the display is unavailable.');
+    return;
+  }
+  const priorZoom = Number(getComputedStyle(nodes[0]).zoom);
+  const previousFocus = root.hasAttribute('data-room-focus') ? root : root.querySelector('[data-room-focus]');
+  const changed = op === 'focus' && previousFocus ? [...new Set([...nodes,previousFocus])] : nodes;
+  roomDisplayHistory.push({anchor:root, before:changed.map(node => [node,node.style.getPropertyValue('--room-zoom'),
+    node.dataset.roomLayout,node.hasAttribute('data-room-focus')])});
+  if (roomDisplayHistory.length > 24) roomDisplayHistory.shift();
+  changed.forEach(node => roomDisplayStyles.add(node));
+  if (op === 'focus') {
+    previousFocus?.removeAttribute('data-room-focus');
+    nodes[0].setAttribute('data-room-focus','');
+    if (nodes[0].closest('#answerBody')) nodes[0].scrollIntoView({block:'nearest',inline:'nearest'});
+  } else if (op === 'larger' || op === 'smaller') {
+    const delta = (op === 'larger' ? 1 : -1) * (data.amount === 2 ? .5 : .25);
+    for (const node of nodes) {
+      const zoom = Number(node.style.getPropertyValue('--room-zoom')) || 1;
+      node.style.setProperty('--room-zoom',Math.min(2,Math.max(.65,zoom+delta)));
+    }
+  } else {
+    nodes.forEach(node => { node.dataset.roomLayout = op; });
+  }
+  animateRoomDisplay(nodes[0],priorZoom);
+}
+
+const roomDisplayObserver = new MutationObserver(reportRoomSurface);
+roomDisplayObserver.observe($('veil'),{childList:true,subtree:true,attributes:true,
+  attributeFilter:['hidden','class','data-room-public','data-room-error','open']});
+roomDisplayObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+roomDisplayObserver.observe($('boardDeck').querySelector('.grid'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+window.addEventListener('resize',reportRoomSurface);
+
+let roomVoice = null;
+const emptyVoiceMeter = Array(17).fill(0);
+const roomVoiceLabels = {off:'Microphone off',wake:'Say “Hey Monday”',ready:'Listening',
+  hearing:'Hearing you',transcribing:'Transcribing'};
+
+function clearRoomVoice(mode = '') {
+  roomVoice = mode ? {mode,expires:0,levels:emptyVoiceMeter,words:''} : null;
+  refreshRoomVoice();
+}
+
+function receiveRoomVoice(data) {
+  if (!Object.hasOwn(roomVoiceLabels,data?.mode)) return;
+  if (micDisabled || mutedUntil > Date.now() || micAvailable === false) {
+    clearRoomVoice('off');
+    return;
+  }
+  const mode = data.mode;
+  const capturing = mode === 'hearing' || mode === 'transcribing';
+  const showWords = capturing && !document.body.classList.contains('privacy');
+  const partial = showWords && typeof data.partial === 'string' ? data.partial.replace(/\s+/g,' ').trim() : '';
+  const words = partial.length > 180 ? '… ' + partial.slice(-170).replace(/^\S+\s/,'') : partial;
+  const now = performance.now();
+  let levels = showWords && roomVoice?.expires > now ? roomVoice.levels : emptyVoiceMeter;
+  if (showWords && mode === 'hearing' && Number.isFinite(data.level)) {
+    const level = Math.round(Math.min(1,Math.max(0,data.level))*100)/100;
+    levels = [...levels.slice(1),level];
+  }
+  const remaining = Number.isFinite(data.remainingMs) ? Math.min(120000,Math.max(0,data.remainingMs)) : 0;
+  roomVoice = {mode,expires:now+(capturing ? 15000 : remaining),levels,words};
+  refreshRoomVoice();
+}
+
+function paintRoomVoice() {
+  const connected = nativeRoomToken() && ws?.readyState === 1;
+  const privateMode = document.body.classList.contains('privacy');
+  const muted = micDisabled || mutedUntil > Date.now();
+  const remaining = (roomVoice?.expires || 0) - performance.now();
+  let mode = connected && roomVoice ? roomVoice.mode : '';
+  if (mode && muted) mode = 'off';
+  else if (mode && micAvailable !== true && mode !== 'off') mode = '';
+  else if (['ready','hearing','transcribing'].includes(mode) && remaining <= 0) mode = 'wake';
+  const capturing = !privateMode && (mode === 'hearing' || mode === 'transcribing');
+  const seconds = mode === 'ready' ? Math.ceil(remaining / 1000) : 0;
+  const time = seconds ? Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0') : '';
+  const label = mode === 'off' && micAvailable === false && !muted ? 'Microphone unavailable' : roomVoiceLabels[mode] || '';
+  const words = capturing ? roomVoice.words : '';
+  const levels = capturing ? roomVoice.levels : emptyVoiceMeter;
+  for (const prefix of ['roomVoice','boardVoice']) {
+    const cue = $(prefix+'Cue');
+    const meter = $(prefix+'Meter');
+    if (cue.hidden !== !mode) cue.hidden = !mode;
+    if (cue.dataset.mode !== mode) cue.dataset.mode = mode;
+    changeRoomText(prefix+'Mode',label);
+    changeRoomText(prefix+'Time',time);
+    changeRoomText(prefix+'Words',words);
+    if (meter.hidden !== !capturing) meter.hidden = !capturing;
+    if (meter.voiceLevels !== levels) {
+      meter.voiceLevels = levels;
+      for (const [index,bar] of Array.from(meter.children).entries()) {
+        bar.style.setProperty('--voice-sample',levels[index]);
+      }
+    }
+  }
+}
+
+function refreshRoomVoice() {
+  const wasVisible = !$('roomVoiceCue').hidden;
+  paintRoomVoice();
+  if (wasVisible !== !$('roomVoiceCue').hidden) paintStatus();
+}
+setInterval(refreshRoomVoice,250);
+
+// The fixed dashboard bar can grow to a second line as provisional words arrive.
+new ResizeObserver(([entry]) => {
+  const height = Math.ceil(entry.target.getBoundingClientRect().height) + 'px';
+  if (document.body.style.getPropertyValue('--board-voice-footer') !== height) {
+    document.body.style.setProperty('--board-voice-footer',height);
+  }
+}).observe($('monday'));

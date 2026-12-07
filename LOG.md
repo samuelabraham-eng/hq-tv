@@ -1,5 +1,13 @@
 # LOG, hq-tv
 
+## 2026-12-07, live speech and edits in the same TV surface
+
+Samuel wanted to see what Monday hears while he speaks, know when follow-ups are welcome, and edit the current result without a floating HTML page. Codex and the TV worker kept the existing design. The authenticated TV reports a bounded selection with a transient ID. A local command can change size, focus or layout, then undo it. A pending answer remains readable and a failed restyle can leave it in place.
+
+The active voice region shows a countdown, 17 recent sound levels and provisional words. Reduced motion uses a static indicator. Short desktop layouts reserve the measured height of the voice bar. Independent QA caught overlap with the bottom controls and a cropped secondary finance line. Both were repaired and rechecked. Reviewed synthetic results at [1920](docs/reviews/2026-12-07-surface/voice-busy-live-words-1920.png), [1280](docs/reviews/2026-12-07-surface/voice-board-long-words-1280.png), [390](docs/reviews/2026-12-07-surface/voice-busy-live-words-390.png) and [after resizing](docs/reviews/2026-12-07-surface/current-reply-larger-1280.png). The listening screenshot uses a simulated timer. Real timing follows the helper.
+
+[Input hashes](docs/reviews/2026-12-07-surface/tv.sha256), [61 passing tests](docs/reviews/2026-12-07-surface/pytest.txt), [WebKit fixture run](docs/reviews/2026-12-07-surface/webkit.txt) and [reduced-motion and scene checks](docs/reviews/2026-12-07-surface/scenes.jsonl). The installed app changed the same answer through two enlargements, undo and shrink. A real signed-in rephrase returned through the TV. Samuel's next across-room run remains the acoustic test.
+
 ## 2026-12-07, visible reasoning effort and interrupted room
 
 Samuel wanted the actual effort visible after a slow definition. The native board receives model, reasoning effort and speed separately. The footer shows defaults. Working and completed results use per-request fields including automatic routing and continuity. A failed request presents Ask again and Close out. A narrow-width review caught a cropped wake tip. The redundant tip now hides at that width.

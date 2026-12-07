@@ -33,6 +33,239 @@ SKILLS = [
 ]
 
 
+def check_live_voice(page, card, event, commands, shot):
+    def voice(mode, remaining=0, level=0, partial=''):
+        event({'type':'panel','name':'room_voice','data':{
+            'mode':mode,'remainingMs':remaining,'level':level,'partial':partial}})
+
+    def selection():
+        return [m['surfaceId'] for m in commands if m['type'] == 'room_surface'][-1]
+
+    event({'type':'dismiss'})
+    voice('wake')
+    expect(page.locator('#boardVoiceMode')).to_have_text('Say “Hey Monday”')
+    expect(page.locator('#boardVoiceWords')).to_be_empty()
+    board_selection = selection()
+    assert re.fullmatch(r'[a-f0-9-]{36}',board_selection)
+    for level in [.07,.18,.56,.82,.59,.31,.12,.18,.72,.94,.60,.28,.55,.82,.68,.36,.75]:
+        voice('hearing',level=level,partial='Hey Monday, what time is it?')
+    expect(page.locator('#boardVoiceWords')).to_have_text('Hey Monday, what time is it?')
+    expect(page.locator('#boardVoiceMeter')).to_be_visible()
+    expect(page.locator('#boardVoiceMeter i')).to_have_count(17)
+    expect(page.locator('#boardVoiceMeter i').last).to_have_attribute('style','--voice-sample: 0.75;')
+    expect(page.locator('#boardVoiceMeter i').nth(-2)).to_have_attribute('style','--voice-sample: 0.36;')
+    assert page.locator('#boardVoiceWords').evaluate("el => el.getBoundingClientRect().right <= innerWidth")
+    if page.viewport_size['width'] >= 1100:
+        page.wait_for_function("document.querySelector('.wb').getBoundingClientRect().bottom <= document.querySelector('#monday').getBoundingClientRect().top")
+    shot('voice-board-live-words')
+    voice('hearing',level=.72,partial='Hey Monday, keep the current result visible while you organize the comparison and show me what changed in the rough cut, color correction, and delivery.')
+    expect(page.locator('#boardVoiceWords')).to_contain_text('color correction')
+    if page.viewport_size['width'] >= 1100:
+        page.wait_for_function("document.querySelector('.wb').getBoundingClientRect().bottom <= document.querySelector('#monday').getBoundingClientRect().top")
+    if page.viewport_size['width'] >= 1100 and page.viewport_size['height'] <= 800:
+        expect(page.locator('#workspaceMoneyStatus')).to_be_hidden()
+        expect(page.locator('#openFinances')).to_be_visible()
+        assert page.locator('#openFinances').evaluate(
+            "node => node.getBoundingClientRect().bottom <= node.closest('#tWorkspaces').getBoundingClientRect().bottom")
+    shot('voice-board-long-words')
+    voice('ready',remaining=200)
+    expect(page.locator('#boardVoiceMode')).to_have_text('Say “Hey Monday”',timeout=1600)
+    expect(page.locator('#boardVoiceWords')).to_be_empty()
+    expect(page.locator('#boardVoiceMeter')).to_be_hidden()
+
+    event({'type':'transcript','text':'Hey Monday, what is my name?','final':True})
+    event({'type':'reply','text':'Your name is Samuel Abraham.','public':True,'label':'Name'})
+    reply = page.locator('#wReply')
+    expect(reply).to_be_visible()
+    reply_selection = selection()
+    assert reply_selection != board_selection
+    voice('ready',remaining=47000)
+    expect(page.locator('#roomVoiceMode')).to_have_text('Listening')
+    expect(page.locator('#roomVoiceTime')).to_have_text(re.compile(r'0:4[67]'))
+    expect(reply).to_be_visible()
+    shot('voice-reply-listening')
+    page.locator('#wakeType').click()
+    page.locator('#askInput').fill('Make it larger')
+    page.locator('#askInput').press('Enter')
+    expect(page.locator('#roomProgress')).to_have_text('Request sent')
+    event({'type':'panel','name':'room_transform','data':{
+        'op':'larger','target':'primary','surfaceId':board_selection}})
+    expect(page.locator('#roomProgress')).to_be_empty()
+    expect(reply).to_have_css('zoom','1')
+    event({'type':'panel','name':'room_transform','data':{
+        'op':'larger','target':'primary','surfaceId':reply_selection}})
+    expect(reply).to_have_css('zoom','1.25')
+
+    event({'type':'transcript','text':'Rework that as a quick explanation','final':True})
+    card('working',phase='preparing')
+    expect(page.locator('#roomProgress')).to_have_text('Preparing Codex')
+    voice('hearing',remaining=43000,level=.22,partial='Could you include')
+    expect(page.locator('#roomVoiceWords')).to_have_text('Could you include')
+    for level in [.12,.40,.85,.92,.46,.18,.55,.82,.51,.20,.54,.82,.96,.52,.28,.49,.82]:
+        voice('hearing',remaining=42000,level=level,partial='Could you include one more example?')
+    expect(page.locator('#roomVoiceWords')).to_have_text('Could you include one more example?')
+    expect(page.locator('#roomVoiceMeter')).to_be_visible()
+    expect(page.locator('#roomVoiceMeter i').last).to_have_attribute('style','--voice-sample: 0.82;')
+    expect(page.locator('#roomVoiceMeter i').nth(-2)).to_have_attribute('style','--voice-sample: 0.49;')
+    expect(reply).to_be_visible()
+    event({'type':'panel','name':'room_followup','data':{'status':'queued','position':1,'queue':['One more example']}})
+    expect(page.locator('#roomQueueText')).to_have_text('1 follow-up queued')
+    shot('voice-busy-live-words')
+    voice('transcribing',level=0,partial='Could you include one more example?')
+    expect(page.locator('#roomVoiceMode')).to_have_text('Transcribing')
+    event({'type':'panel','name':'room_notice','data':{'settled':True,'text':'That rewrite could not finish.'}})
+    expect(page.locator('#roomProgress')).to_be_empty()
+    expect(page.locator('#roomVoiceNotice')).to_have_text('That rewrite could not finish.')
+    expect(reply).to_have_css('zoom','1.25')
+    voice('ready',remaining=38000)
+    expect(page.locator('#roomVoiceMode')).to_have_text('Listening')
+    expect(page.locator('#roomVoiceWords')).to_be_empty()
+    shot('voice-rewrite-settled')
+    page.emulate_media(reduced_motion='reduce')
+    voice('hearing',level=.2,partial='Reduced motion test')
+    expect(page.locator('#roomVoiceWords')).to_have_text('Reduced motion test')
+    bar = page.locator('#roomVoiceMeter i').first
+    expect(bar).to_have_css('transition-duration','0s')
+    transform_before = bar.evaluate('node => getComputedStyle(node).transform')
+    voice('hearing',level=.9,partial='Reduced motion test still visible')
+    expect(page.locator('#roomVoiceWords')).to_contain_text('still visible')
+    expect(bar).to_have_css('transform',transform_before)
+    shot('voice-reduced-motion')
+    page.emulate_media(reduced_motion='no-preference')
+
+    event({'type':'mic','ok':True,'disabled':True})
+    voice('hearing',remaining=40000,level=.97,partial='Ignored while muted')
+    expect(page.locator('#roomVoiceMode')).to_have_text('Microphone off')
+    expect(page.locator('#roomVoiceWords')).to_be_empty()
+    expect(page.locator('#roomVoiceMeter')).to_be_hidden()
+    event({'type':'mic','ok':True,'disabled':False})
+    expect(page.locator('#roomVoiceWords')).to_be_empty()
+    voice('hearing',remaining=40000,level=.85,partial='Private fixture words')
+    expect(page.locator('#roomVoiceWords')).to_have_text('Private fixture words')
+    page.locator('#scenePrivacy').click()
+    expect(page.locator('#roomVoiceWords')).to_be_empty()
+    voice('hearing',remaining=40000,level=.85,partial='Private fixture words')
+    expect(page.locator('#roomVoiceWords')).to_be_empty()
+    expect(page.locator('#roomVoiceMeter')).to_be_hidden()
+    assert all('fixture words' not in json.dumps(m).lower()
+               for m in commands if m['type'] == 'room_surface')
+    page.locator('#scenePrivacy').click()
+    event({'type':'dismiss'})
+    expect(page.locator('#boardVoiceWords')).to_be_empty()
+    expect(page.locator('#boardVoiceMeter')).to_be_hidden()
+
+
+def check_current_display(page, card, event, commands, shot):
+    def transform(op, target='primary'):
+        event({'type':'panel', 'name':'room_transform', 'data':{'op':op, 'target':target}})
+
+    def surface():
+        return [m['data'] for m in commands if m['type'] == 'room_surface'][-1]
+
+    event({'type':'dismiss'})
+    expect(page.locator('#veil')).to_be_hidden()
+    assert surface()['kind'] == 'board' and not surface()['summary']
+    assert 'Time' in surface()['labels'] and '217PM Bookings' in surface()['labels']
+    transform('focus','217PM Bookings')
+    expect(page.locator('#tBookings')).to_have_attribute('data-room-focus','')
+    transform('reset')
+    event({'type':'panel','name':'room_notice','data':{'text':'I hear you.'}})
+    expect(page.locator('#boardVoiceNotice')).to_have_text('I hear you.')
+    expect(page.locator('#boardVoiceNotice')).to_be_visible()
+    shot('current-board-mic')
+    transform('larger','Time')
+    expect(page.locator('#board .clock')).to_have_css('zoom','1.25')
+    transform('undo')
+    transform('larger','title')
+    expect(page.locator('#board h1')).to_have_css('zoom','1.25')
+    transform('undo')
+    expect(page.locator('#board h1')).to_have_css('zoom','1')
+
+    event({'type':'transcript','text':'Hey Monday, what is my name?','final':True})
+    event({'type':'reply','text':'Your name is Samuel Abraham.','public':True,'label':'Name'})
+    reply = page.locator('#wReply')
+    expect(reply).to_have_text('Your name is Samuel Abraham.')
+    assert surface() == {'kind':'reply','labels':['Name'],'title':'Name','summary':'Your name is Samuel Abraham.'}
+    previous = reply.element_handle()
+    transform('larger','Name')
+    transform('larger','Samuel Abraham')
+    expect(reply).to_have_css('zoom','1.5')
+    assert previous.evaluate("node => node === document.querySelector('#wReply')")
+    shot('current-reply-larger')
+    event({'type':'state','value':'listening'})
+    expect(reply).to_have_css('zoom','1.5')
+    event({'type':'transcript','text':'Hey Monday, compare edit time','final':True})
+    card('working',phase='tool',summary='Reviewing sample edit times')
+    event({'type':'panel','name':'room_notice','data':{'text':'I hear you. Your request is still running.'}})
+    expect(page.locator('#roomVoiceNotice')).to_be_visible()
+    expect(page.locator('#roomProgress')).to_have_text('Codex is using a tool')
+    expect(reply).to_be_visible()
+    transform('undo')
+    expect(reply).to_have_css('zoom','1.25')
+    shot('current-reply-busy')
+    event({'type':'panel','name':'clock','data':{'duringTask':True}})
+    expect(page.locator('#roomCompanion')).to_be_visible()
+    assert surface()['kind'] == 'clock'
+    transform('larger','Time')
+    expect(page.locator('#roomCompanion')).to_have_css('zoom','1.25')
+    expect(reply).to_have_css('zoom','1.25')
+
+    card('answer',title='edit time',summary='Time by step',public=True,
+         chart={'unit':'min','points':[{'label':'Rough cut','value':32},{'label':'Color pass','value':18}]},
+         rows=[{'label':'Review','detail':'Check the final timing.'}])
+    expect(page.locator('#artifactTitle')).to_have_text('edit time')
+    expect(page.locator('#roomVoiceNotice')).to_be_empty()
+    assert surface()['kind'] == 'answer' and 'Rough cut' in surface()['labels']
+    chart = page.locator('#roomChart')
+    bar = chart.locator('.room-chart-track').first
+    chart_row = chart.locator('.room-chart-row').first
+    item = chart_row.element_handle()
+    transform('list')
+    expect(bar).to_be_hidden()
+    transform('focus','Rough cut')
+    expect(chart_row).to_have_attribute('data-room-focus','')
+    transform('grid')
+    expect(chart).to_have_attribute('data-room-layout','grid')
+    shot('current-answer-grid')
+    transform('chart')
+    expect(bar).to_be_visible()
+    expect(chart_row).to_have_attribute('data-room-focus','')
+    assert item.evaluate("node => node === document.querySelector('#roomChart .room-chart-row')")
+    expect(page.locator('#artifactTitle')).to_have_text('edit time')
+
+    page.locator('#wakeType').click()
+    expect(page.locator('#artifactTitle')).to_be_visible()
+    page.locator('#askInput').fill('Make the title larger')
+    page.locator('#askInput').press('Enter')
+    expect(page.locator('#roomProgress')).to_have_text('Request sent')
+    transform('larger','title')
+    expect(page.locator('#artifactTitle')).to_have_css('zoom','1.25')
+    expect(page.locator('#roomProgress')).to_be_empty()
+    expect(page.locator('#artifactTitle')).to_have_text('edit time')
+    transform('reset')
+    expect(page.locator('#artifactTitle')).to_have_css('zoom','1')
+    expect(chart_row).not_to_have_attribute('data-room-focus','')
+
+    event({'type':'transcript','text':'Hey Monday, what time is it?','final':True})
+    event({'type':'panel','name':'clock','data':{}})
+    expect(page.locator('#roomClockDigits')).to_be_visible()
+    assert surface()['kind'] == 'clock' and re.match(r'\d{1,2}:\d{2}',surface()['summary'])
+    transform('larger','primary')
+    expect(page.locator('.room-clock')).to_have_css('zoom','1.25')
+    shot('current-clock-larger')
+    clock_bounds = page.locator('.room-clock').evaluate("node => [node.scrollWidth,node.clientWidth,node.getBoundingClientRect().toJSON()]")
+    assert clock_bounds[0] <= clock_bounds[1] + 1, clock_bounds
+
+    card('approval',title='PRIVATE FIXTURE',summary='SECRET HERE',requestId='isolated-edit',
+         expiresAt=time.time()+120,public=True)
+    expect(page.locator('#roomDecision')).to_be_visible()
+    assert surface() == {'kind':'private','labels':[],'title':'','summary':''}
+    assert all('PRIVATE FIXTURE' not in json.dumps(m) and 'SECRET HERE' not in json.dumps(m)
+               for m in commands if m['type'] == 'room_surface')
+    event({'type':'dismiss'})
+    expect(page.locator('#veil')).to_be_hidden()
+
+
 def check_live_visual(page, card, event, commands, shot):
     def panel(name, **data):
         event({'type':'panel', 'name':name, 'data':data})
@@ -265,6 +498,10 @@ def check(browser, width, height, native, shots):
         assert dashboard.evaluate('el => el.getBoundingClientRect().right <= innerWidth')
     else:
         expect(dashboard).to_be_hidden()
+        event({'type':'panel','name':'room_voice','data':{
+            'mode':'hearing','remainingMs':5000,'level':.8,'partial':'Native cue only'}})
+        expect(page.locator('#boardVoiceCue')).to_be_hidden()
+        assert not any(m['type'] == 'room_surface' for m in commands)
     shot('runtime-dashboard')
     page.get_by_role('button', name='Ask Monday').click()
     page.get_by_role('button', name='Which models can I use?').click()
@@ -467,6 +704,8 @@ def check(browser, width, height, native, shots):
     expect(preview_frame).to_have_count(0)
     page.evaluate("document.body.classList.remove('privacy')")
     if native:
+        check_current_display(page, card, event, commands, shot)
+        check_live_voice(page, card, event, commands, shot)
         check_live_visual(page, card, event, commands, shot)
         quick_run = {'model':'gpt-6.2-sol','effort':'low','speed':'fast','routed':True}
         card('working', phase='connected', **quick_run)
@@ -494,7 +733,7 @@ def check(browser, width, height, native, shots):
         card('error', title='Room request interrupted', summary='Codex could not finish.')
         page.get_by_role('button', name='Close out', exact=True).click()
         expect(page.locator('#veil')).to_be_hidden()
-        assert commands[-1] == {'type':'cancel'}
+        assert [m for m in commands if m['type'] != 'room_surface'][-1] == {'type':'cancel'}
         card('answer', title='Late result')
         event({'type':'dismiss','source':'dashboard'})
         event({'type':'state','value':'idle'})

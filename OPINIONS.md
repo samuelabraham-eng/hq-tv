@@ -89,3 +89,9 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 ## 2026-12-07 | Runtime visibility
 
 - “I can only see 6.3 Astro. I can't see if it's Ultra or not.” Show actual model, effort and fast mode separately. Keep close and wake accessible when a room chat fails.
+
+## 2026-12-07 | One continuous screen
+
+- “the text literally generated HTML that stood out. It didn't look like it was part of the dashboard.” Keep the current surface and its typography. Change visible content in place.
+- “This dashboard can shape-shift quickly into what we need it to be”. Smooth, immediate changes and clear activity during a real wait. No detached panels over the board.
+- Listening. “It needs to kind of let us know it’s listening.” Show an obvious follow-up window after an answer, a live sound line and the recognized words during speech, also when the previous answer is pending.
