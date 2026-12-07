@@ -17,29 +17,38 @@ def test_native_credentials_are_rotated_and_atomically_published(tmp_path):
     harness.write_text(declarations + """
 let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 umask(0)
-if issueRoomDisplayToken(in: directory) == nil { exit(1) }
+guard let bearer = issueRoomDisplayToken(in: directory) else { exit(1) }
+let expected = SHA256.hash(data: Data(bearer.utf8)).map { String(format: "%02x", $0) }.joined()
+let path = directory.appendingPathComponent("room-display-verifier")
+let stored = try String(contentsOf: path, encoding: .utf8)
+guard bearer.utf8.count == 64, stored == expected, stored != bearer else { exit(2) }
+
 """)
     executable = tmp_path / 'test-writer'
     subprocess.run(['xcrun', 'swiftc', str(harness), '-o', str(executable)], check=True)
     state = tmp_path / 'only-this-test'
+    state.mkdir(mode=0o700)
+    legacy = state / 'room-display-token'
+    legacy.write_text('synthetic obsolete fixture')
     subprocess.run([str(executable), str(state)], check=True)
-    token = state / 'room-display-token'
-    assert stat.S_IMODE(token.stat().st_mode) == 0o600
-    original_inode = token.stat().st_ino
-    before = token.read_bytes()
+    assert not legacy.exists()
+    verifier = state / 'room-display-verifier'
+    assert stat.S_IMODE(verifier.stat().st_mode) == 0o600
+    original_inode = verifier.stat().st_ino
+    before = verifier.read_bytes()
     assert re.fullmatch(b'[0-9a-f]{64}', before) is not None
     subprocess.run([str(executable), str(state)], check=True)
-    assert token.stat().st_ino != original_inode
-    assert token.read_bytes() != before
-    assert stat.S_IMODE(token.stat().st_mode) == 0o600
-    assert list(state.iterdir()) == [token]
+    assert verifier.stat().st_ino != original_inode
+    assert verifier.read_bytes() != before
+    assert stat.S_IMODE(verifier.stat().st_mode) == 0o600
+    assert list(state.iterdir()) == [verifier]
     target = tmp_path / 'sentinel'
     target.write_text('unchanged')
-    token.unlink()
-    token.symlink_to(target)
+    verifier.unlink()
+    verifier.symlink_to(target)
     subprocess.run([str(executable), str(state)], check=True)
-    assert not token.is_symlink() and target.read_text() == 'unchanged'
-    before = token.read_bytes()
+    assert not verifier.is_symlink() and target.read_text() == 'unchanged'
+    before = verifier.read_bytes()
     state.chmod(0o777)
     assert subprocess.run([str(executable), str(state)]).returncode != 0
-    assert token.read_bytes() == before
+    assert verifier.read_bytes() == before

@@ -2,6 +2,7 @@ import Cocoa
 import WebKit
 import UniformTypeIdentifiers
 import Security
+import CryptoKit
 import Darwin
 
 // Samuel HQ.app
@@ -22,7 +23,7 @@ private let screenKey = "SamuelHQChosenScreen"
 private let screenNameKey = "SamuelHQChosenScreenName"
 private let onTopKey = "SamuelHQKeepOnTop"
 
-/// Publish a fresh, owner-only credential before the native board opens its first socket.
+/// Keep the bearer in memory and atomically publish its owner-only SHA-256 verifier.
 private func issueRoomDisplayToken(in directory: URL) -> String? {
     do {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
@@ -37,12 +38,13 @@ private func issueRoomDisplayToken(in directory: URL) -> String? {
     var random = [UInt8](repeating: 0, count: 32)
     guard SecRandomCopyBytes(kSecRandomDefault, random.count, &random) == errSecSuccess else { return nil }
     let token = random.map { String(format: "%02x", $0) }.joined()
+    let verifier = SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()
     let temporary = ".room-display-" + UUID().uuidString
     let file = openat(dir, temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
     guard file >= 0 else { return nil }
     defer { close(file); unlinkat(dir, temporary, 0) }
     guard fchmod(file, 0o600) == 0 else { return nil }
-    let written = Array(token.utf8).withUnsafeBytes { bytes -> Bool in
+    let written = Array(verifier.utf8).withUnsafeBytes { bytes -> Bool in
         guard let base = bytes.baseAddress else { return false }
         var offset = 0
         while offset < bytes.count {
@@ -53,7 +55,9 @@ private func issueRoomDisplayToken(in directory: URL) -> String? {
         }
         return true
     }
-    guard written, fsync(file) == 0, renameat(dir, temporary, dir, "room-display-token") == 0 else { return nil }
+    guard written, fsync(file) == 0, renameat(dir, temporary, dir, "room-display-verifier") == 0 else { return nil }
+    // The former format kept a bearer here. Unlink the entry without following it.
+    unlinkat(dir, "room-display-token", 0)
     return token
 }
 

@@ -88,8 +88,9 @@ wasted a verification pass on Sept 24.
 - Monday's bundle and its TCC story: `../../monday/app-bundle/README.md`
 
 
-The native board registers a new display credential at launch in
-`~/monday-runner/state/room-display-token` (or `MONDAY_STATE_DIR`). Only the
-exact main board document receives it. Browser previews can use the dashboard
-without receiving pending native Codex operation IDs. The local daemon verifies
-the credential for both the room socket and individual decisions.
+On each launch the native app generates a new in-memory display token. It stores
+the lowercase SHA-256 verifier of the token's UTF-8 hex string in the owner-only
+`~/monday-runner/state/room-display-verifier` (or under `MONDAY_STATE_DIR`).
+Only the exact main board document receives the bearer. The daemon checks its
+verifier on the room socket and on each native decision. Browser previews can use
+the dashboard without receiving pending native Codex operation IDs.
