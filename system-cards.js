@@ -1,6 +1,7 @@
 /* HQ's local records are transient views. The saved-answer shelf is separate. */
 function showSystemCard(name, data) {
   const sources = {
+    clock: ['', 'Local time'],
     mcp: ['This Mac · Codex', 'MCP connections'],
     todo: ['HQ task list', 'open tasks'],
     fleet: ['HQ session log', 'project updates'],
@@ -17,6 +18,13 @@ function showSystemCard(name, data) {
   $('artifactTitle').textContent = title;
   const list = $('artifactRows');
   list.className = 'artifact-rows';
+  if (name === 'clock') {
+    const row = appendText(list, 'li', 'room-clock', '');
+    appendText(row, 'span', '', '').id = 'roomClockDigits';
+    appendText(row, 'small', '', '').id = 'roomClockPeriod';
+    paintClockTime(new Date());
+    return;
+  }
   function text(value) { return typeof value === 'string' ? value.trim() : ''; }
   function add(label, details) {
     if (!text(label)) return;

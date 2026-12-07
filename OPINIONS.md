@@ -61,3 +61,14 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - Waiting: “I don't like the loading whenever it's waiting for an answer.” Keep the screen readable, show useful text or the answer promptly, and avoid a blocking waiting screen.
 - Room controls: “I was saying close out: it wasn't closing out. When I reload it, then Monday is not even working anymore”. Dismiss and reload must work in the normal native workflow.
 - Voice: “The ‘hey Monday’ part is good” and “For now we don't need a voice model coming back”. Keep voice input and show replies visually. “Just deactivate the mic” should stop capture and leave the dashboard running.
+
+## 2026-12-06 | Clock answers
+
+- Time display: “I want in big number the time.” Show the time in large digits when Monday answers a time question.
+
+## 2026-12-06 | First useful view and follow-ups
+
+- First response. “Show a useful first version in a couple seconds and let Codex fill in the rest while im looking at it.” The initial screen should already help with the request.
+- Progress. “The user, me, doesn't know what's going on” when the only visible sign is “Monday is working.” Show actual activity and a visible result in HQ.
+- Voice. “Then I started giving it commands on top of that and stopped listening.” Keep follow-ups and quick controls usable during the longer operation.
+- Clock. “I want you to update Samuel Abraham Monday so that it shows a number instead of the words.” Show digits on the TV.

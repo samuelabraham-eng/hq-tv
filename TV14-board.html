@@ -537,6 +537,11 @@ body.privacy .purchase-private{display:block;font-size:clamp(19px,1.8vw,34px)}
  border-top:var(--border);font-size:clamp(17px,1.5vw,28px);overflow-wrap:anywhere}
 .account-list li span{color:var(--dim);font-size:.85em}
 .board-deck .artifact-title{max-width:25ch}
+.board-deck .artifact-view:has(.room-clock) .artifact-title{max-width:none;text-align:center}
+.room-clock{display:flex;align-items:baseline;justify-content:center;gap:.12em;margin-block:clamp(30px,8vh,95px);
+ font-family:var(--sans);font-size:clamp(56px,min(15vw,22vh),260px);line-height:1;font-weight:700;
+ font-variant-numeric:tabular-nums;letter-spacing:-.05em;white-space:nowrap}
+.room-clock small{color:var(--dim);font-size:.23em;letter-spacing:.02em}
 .board-deck .artifact-summary{font-size:clamp(18px,1.55vw,32px);max-width:65ch}
 .board-deck .artifact-item{font-size:clamp(18px,1.52vw,30px)}
 .board-deck .artifact-rows{margin-top:clamp(18px,3vh,38px)}
@@ -885,11 +890,20 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
 
 var $ = function (id) { return document.getElementById(id); };
 
+function paintClockTime(d) {
+  var h = d.getHours(), m = d.getMinutes();
+  var digits = (h % 12 || 12) + ':' + (m < 10 ? '0' + m : m);
+  var period = h < 12 ? 'am' : 'pm';
+  $('time').textContent = digits;
+  $('mer').textContent = period;
+  if ($('roomClockDigits')) {
+    $('roomClockDigits').textContent = digits;
+    $('roomClockPeriod').textContent = period.toUpperCase();
+  }
+}
 function clock() {
   var d = new Date();
-  var h = d.getHours(), m = d.getMinutes();
-  $('time').textContent = (h % 12 || 12) + ':' + (m < 10 ? '0' + m : m);
-  $('mer').textContent = h < 12 ? 'am' : 'pm';
+  paintClockTime(d);
   $('date').textContent = d.toLocaleDateString('en-US',
     { weekday: 'long', month: 'long', day: 'numeric' }).toLowerCase();
   paintSunrise(d);
@@ -2548,7 +2562,7 @@ function connectMonday() {
     else if (m.type === 'panel' && m.name === 'codex_page' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) moveRoomPage(m.data?.direction);
     else if (m.type === 'panel' && m.name === 'codex_room' && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showCodexRoom(m.data);
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
-    else if (m.type === 'panel' && ['brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
+    else if (m.type === 'panel' && ['clock','brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) showSystemCard(m.name,m.data);
     else if (m.type === 'panel' && m.name === 'artifact') receiveArtifact(m.data);
     else if (m.type === 'panel' && m.name === 'artifact_step') updateChecklist(m.data);
     else if (m.type === 'panel' && m.name === 'recall' && !ignoreSceneResult) showShelf(true);

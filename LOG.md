@@ -149,3 +149,7 @@ production-equivalent event handling on laptop, TV and phone viewports.
 Reload starts the board service and checks Monday immediately. The shell also checks Monday periodically while the board stays open. Healthy warm starts reuse the existing listener. The mic toggle reports the helper's actual state and typed Ask remains available while listening is off. Dismiss removes the current turn and prevents delayed results from reopening it.
 
 While waiting, the board keeps the clock, dashboard or previous answer visible. Native installed-skills results offer search, package filters and paging. Original workspace designs open in an isolated WebKit document within the same window. The actual native accessibility tree showed both the live catalog and the older installed-skills document. A fresh wide-shot and close-up comparison also rendered inside that window. The voice-agent and UI agents checked production data and synthetic fixtures at TV and compact sizes.
+
+## 2026-12-06 | Numeric clock answers
+
+Asking for the time or asking to see the clock opens a live H:MM display with AM or PM. The clock uses the dashboard ticker and closes with the normal dismiss controls.
