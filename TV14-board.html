@@ -12,7 +12,7 @@
 <script src="/codex-room.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* ═══ TV14. The deployed tile board (index.html), wired to the live feed. ═══
    Skin is DESIGN-LOCK verbatim: warm black, gold accent, Plus Jakarta Sans.
@@ -508,11 +508,22 @@ body.privacy .room-current,body.privacy .room-queue ol{display:none}
  .turn-activity:has(.room-current:not(:empty)) .room-current{font-size:clamp(27px,3.4vw,65px);line-height:1.08;letter-spacing:-.05em}
 .wake:not(.has-first-view,.has-artifact,.has-reply,.has-purchases,.has-message-draft):not(:has(.room-companion:not([hidden])))
  .turn-activity:has(.room-current:not(:empty)) .turn-main{padding-block:clamp(14px,3vh,36px)}
-.room-companion{display:flex;align-items:baseline;gap:.3em;padding:.15em 0 .3em;margin-bottom:.25em;
- border-bottom:var(--border);color:var(--bone);font-size:clamp(43px,6.5vw,105px);font-weight:800;
- line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
-.room-companion small{color:var(--dim);font-size:.3em;letter-spacing:.02em}
-.in-scene:not(:has(.has-message-draft)):has(.room-companion:not([hidden])) .clock{display:none}
+.room-task-detail,.room-quick-details{display:flex;gap:.22em .75em;align-items:baseline;flex-wrap:wrap}
+.room-task-detail:has(> :not(:empty)){margin-top:.2em}
+.room-task-detail :is(.room-current,.turn-meta){margin:0}
+.room-task-detail .turn-meta{font-size:.92em}
+.room-quick-details:has(> :not([hidden],:empty)){margin-top:.3em}
+.room-quick-details #roomVoiceNotice{margin-top:0;font-size:clamp(15px,1.25vw,21px)}
+.room-companion{display:flex;align-items:baseline;gap:.32em;color:var(--bone);
+ font-size:clamp(17px,1.45vw,25px);font-weight:800;line-height:1.18;font-variant-numeric:tabular-nums}
+.room-companion small,.room-companion .clock-label{color:var(--dim);font-weight:600;font-size:.72em;letter-spacing:.02em}
+.room-companion .clock-label{margin-inline-end:.35em}
+.next-room-settings{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25em .65em;border-top:var(--border);
+ font-size:clamp(13px,1.14vw,19px);margin-top:.5em;padding-top:.4em;color:var(--dim)}
+.next-room-settings:has(#nextRoomSettings[hidden]),body.privacy .next-room-settings{display:none}
+.next-room-settings .next-settings-label{color:var(--accent);font-weight:800}
+.next-room-settings #nextRoomSettings{font-size:inherit;gap:.1em .55em}
+.next-room-settings #nextRoomSettings > span::before{content:'·';margin-inline-end:.55em;color:var(--dim)}
 .board-deck .ask-box{flex:none;padding:clamp(14px,2vh,27px) clamp(2px,1.2vw,30px)}
 .wake.composing:not(.asking-alongside) .ask-box{flex:1 1 auto;overflow:auto}
 .asking-alongside .ask-box{padding-block:8px;border-top:var(--border)}
@@ -759,6 +770,15 @@ body.privacy .wake.has-purchases .purchase-private{margin-top:24px}
 /* Voice edits apply to the visible nodes and keep the same answer controls. */
 #board #wReply[data-room-public=true]{font-size:clamp(29px,3.1vw,65px);font-weight:700;line-height:1.2;letter-spacing:-.035em}
 :where(#board) [style*="--room-zoom"]{zoom:var(--room-zoom)}
+#board :is([style*="--room-color:"],[style*="--room-color:"] :is(strong,small,.artifact-detail,.room-chart-detail,.room-chart-value,.purchase-merchant,.nm,.st,.lab,.mid,.big,.sub)){
+  color:var(--room-color)!important;-webkit-text-stroke:var(--room-outline,0) var(--bone);paint-order:stroke fill
+}
+#board :is([style*="--room-weight:"],[style*="--room-weight:"] :is(strong,small,.artifact-detail,.room-chart-detail,.room-chart-value,.purchase-merchant,.nm,.lab,.mid,.big,.sub)){
+  font-weight:var(--room-weight)!important
+}
+#board [style*="--room-align:"]{text-align:var(--room-align)!important}
+#board :is(.room-clock,.room-companion)[style*="--room-align:"]{justify-content:var(--room-align)}
+
 :where(#board) :is(.room-clock,.room-companion,.clock)[style*="--room-zoom"]{zoom:min(var(--room-zoom),1.5)}
 :where(#board) [data-room-focus]{outline:2px solid var(--accent);outline-offset:-2px}
 :where(#board) [data-room-focus]:is(.artifact-item,.room-chart-row,.purchase-row){padding-inline:12px}
@@ -991,12 +1011,23 @@ body:not(.in-scene):has(#boardVoiceCue:not([hidden])) .wb{
         <span class="voice-meter" id="roomVoiceMeter" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
       <p class="voice-words" id="roomVoiceWords"></p>
     </div>
-        <p class="room-current" id="roomCurrentText"></p>
-        <p class="turn-meta" id="roomActivityDetail"></p>
+        <div class="room-task-detail">
+          <p class="room-current" id="roomCurrentText"></p>
+          <p class="turn-meta" id="roomActivityDetail"></p>
+        </div>
         <p class="room-continuity" id="workingRoomContinuity"></p>
         <p class="turn-meta" id="roomLocalNotice" role="status"></p>
-        <p class="turn-meta" id="roomVoiceNotice" role="status"></p>
         <p class="turn-meta" id="roomMessageReceipt" role="status"></p>
+        <div class="room-quick-details">
+          <p class="turn-meta" id="roomVoiceNotice" role="status"></p>
+          <div class="room-companion" id="roomCompanion" role="group" aria-label="Local time" hidden>
+            <span class="clock-label">Local time</span><span id="companionClockDigits"></span><small id="companionClockPeriod"></small>
+          </div>
+        </div>
+        <div class="next-room-settings">
+          <span class="next-settings-label" aria-hidden="true">Next request</span>
+          <div class="room-settings" id="nextRoomSettings" role="group" aria-label="Next request settings" hidden></div>
+        </div>
       </div>
       <section class="room-queue" id="roomQueue" aria-labelledby="roomQueueText" hidden>
         <p class="queue-notice" id="roomQueueText" role="status"></p>
@@ -1018,7 +1049,6 @@ body:not(.in-scene):has(#boardVoiceCue:not([hidden])) .wb{
       </section>
       <div class="heard dim" id="wHeard">go ahead</div>
       <div class="reply" id="wReply" aria-live="polite"></div>
-      <div class="room-companion" id="roomCompanion" aria-label="Local time" hidden><span id="companionClockDigits"></span><small id="companionClockPeriod"></small></div>
       <section class="first-room-view" id="firstRoomView" aria-labelledby="firstRoomTitle" hidden>
         <p class="scene-overline" id="firstRoomState"></p>
         <h2 class="artifact-title" id="firstRoomTitle"></h2>
@@ -2167,6 +2197,7 @@ function displayWake() {
 function hideWake() {
   if (typeof clearRoomVoice === 'function') clearRoomVoice(roomVoice ? 'wake' : '');
   roomQueueNotice = roomMessageReceipt = '';
+  if (typeof paintCodexSettings === 'function') paintCodexSettings('nextRoomSettings',null);
   roomQueuedRequests = [];
   roomUpdate = null;
   clearTimeout(roomLocalNoticeTimer);
@@ -2355,7 +2386,8 @@ function paintStatus() {
   var extraNotice = roomQueueNotice ? localNotice : '';
   if (typeof paintRoomVoice === 'function') paintRoomVoice();
   var activity = $('turnActivity');
-  activity.hidden = !progress && !queueLabel && !messageReceipt && !$('roomVoiceNotice').textContent && $('roomVoiceCue').hidden;
+  activity.hidden = !progress && !queueLabel && !messageReceipt && !$('roomVoiceNotice').textContent &&
+    $('roomVoiceCue').hidden && $('roomCompanion').hidden && (privateMode || $('nextRoomSettings').hidden);
   activity.dataset.running = String(update ? update.running : answerPending);
   activity.dataset.outcome = update?.phase || '';
   if ($('roomProgress').textContent !== progress) $('roomProgress').textContent = progress;
@@ -2612,10 +2644,13 @@ function receiveRoomFollowup(message) {
     setRoomActivity('Follow-up accepted');
     showWorkingRoom();
   }
-  syncRoomFollowups(message);
+  var settings = message.status === 'notice' && nativeRoomToken() ? message.room_settings : null;
+  if (settings) receiveConfirmedRoomSettings(settings,true);
+  else syncRoomFollowups(message);
   clearTimeout(roomLocalNoticeTimer);
   roomLocalNotice = message.status === 'full' ? 'Follow-up queue full. Try again when one finishes.' :
-    message.status === 'notice' && !document.body.classList.contains('privacy') ? roomText(message.summary, 180) : '';
+    message.status === 'notice' && (!settings || $('nextRoomSettings').hidden) && !document.body.classList.contains('privacy') ?
+      roomText(message.summary, 180) : '';
   if (roomLocalNotice) {
     roomLocalNoticeTimer = setTimeout(function () { roomLocalNotice = ''; paintStatus(); }, 6000);
   }
@@ -3084,19 +3119,22 @@ function connectMonday() {
       if (nativeRoomToken() && !awaitingDashboardDismiss) {
         if (m.name === 'room_transform') applyRoomTransform(m.data);
         else {
+          var showNextSettings = !!m.data?.room_settings && $('veil').classList.contains('show');
+          if (m.data?.room_settings) receiveConfirmedRoomSettings(m.data.room_settings,showNextSettings);
           if (m.data?.settled === true) {
             finishRoomWait();
             questionText = '';
             setMonday('listening');
           } else finishTypedRoomCommand();
-          showRoomVoiceNotice(m.data?.text);
+          if (showNextSettings && !$('nextRoomSettings').hidden) paintStatus();
+          else showRoomVoiceNotice(m.data?.text);
         }
       }
       return;
     }
     if (m.type === 'room_reload') { reloadNativeRoom(m.id); return; }
     if (m.type === 'room_settings' || (m.type === 'panel' && m.name === 'room_settings')) {
-      if (nativeRoomToken()) paintCodexSettings('dashboardRoomSettings',m.data);
+      if (nativeRoomToken()) receiveConfirmedRoomSettings(m.data);
       return;
     }
     if (m.type === 'panel' && m.name === 'room_update') {
@@ -3141,6 +3179,10 @@ function connectMonday() {
       beginQuestion(m.text, true); setMonday('listening');
     } else if (m.type === 'reply' && m.text && Date.now() >= suppressVeilUntil) {
       if (ignoreSceneResult) return;
+      if (m.duringTask === true) {
+        if (!document.body.classList.contains('privacy')) showRoomVoiceNotice(m.text);
+        return;
+      }
       showRoomReply(m.text, m.partial === true, m.public === true, m.label);
     } else if (m.type === 'mic') {
       micAvailable = !!m.ok;
@@ -3158,10 +3200,9 @@ function connectMonday() {
     else if (m.type === 'panel' && m.name === 'purchases') showPurchases(m.data);
     else if (m.type === 'panel' && ['clock','brief','todo','fleet','school','mcp'].includes(m.name) && !ignoreSceneResult && Date.now() >= suppressVeilUntil) {
       if (m.name === 'clock' && m.data?.duringTask === true) {
-        roomLocalNotice = '';
         $('roomCompanion').hidden = false;
         paintClockTime(new Date());
-        showWorkingRoom();
+        if (!$('veil').classList.contains('show')) showWorkingRoom();
         paintStatus();
       } else showSystemCard(m.name,m.data);
     }

@@ -1,0 +1,4 @@
+WebKit native view 1920x1080 passed
+WebKit native view 1280x720 passed
+WebKit native view 390x844 passed
+WebKit browser preview kept decisions read-only

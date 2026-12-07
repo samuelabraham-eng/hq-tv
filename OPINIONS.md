@@ -95,3 +95,9 @@ Samuel on the existing Monday dashboard: “lets get it all togtheter and up so 
 - “the text literally generated HTML that stood out. It didn't look like it was part of the dashboard.” Keep the current surface and its typography. Change visible content in place.
 - “This dashboard can shape-shift quickly into what we need it to be”. Smooth, immediate changes and clear activity during a real wait. No detached panels over the board.
 - Listening. “It needs to kind of let us know it’s listening.” Show an obvious follow-up window after an answer, a live sound line and the recognized words during speech, also when the previous answer is pending.
+
+## December 7, after the room test
+
+The dashboard must behave as one fast, editable display. Keep the existing result for styling, show current work honestly and make settings changes without covering the answer. A replacement text explanation is a failed edit.
+
+Samuel on the native experience, “i jsut want a fast visualzier wrapped around and a nice dashboard but it cant even do basic stuff”.

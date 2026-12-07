@@ -27,3 +27,9 @@ In no event shall the authors or copyright holders be liable for any
 claim, damages or other liability, whether in an action of contract,
 tort or otherwise, arising from, out of or in connection with the
 software or the use or other dealings in the software.
+
+## December 7, editable results
+
+A validated operation targets the active native selection. Weight, alignment, palette colors and layout are temporary. A sequence validates all its targets before changing the display and rolls back with one undo. Current work, queued speech and settings for the next request remain separate from the answer. A clock or a short reply during a turn uses the activity area. This is local implementation. The projects above informed individual interactions.
+
+For a repeatable check use the HQ TV virtual environment to run `python tests/codex_room_browser.py --shots /tmp/hq-tv-room`. Compare the native style, undo and busy captures at 1280 pixels. Check the clock, elapsed time, selected and next models, queued request, live words, and the original answer.

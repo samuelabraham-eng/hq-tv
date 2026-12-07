@@ -9,7 +9,8 @@ const roomEffortLabels = {none:'None', minimal:'Minimal', low:'Low', medium:'Med
 const roomSpeedLabels = {standard:'Standard', fast:'Fast'};
 
 function paintCodexSettings(id, data) {
-  const group = $(id), defaults = id === 'dashboardRoomSettings';
+  const group = $(id), next = id === 'nextRoomSettings';
+  const defaults = id === 'dashboardRoomSettings' || next;
   const model = roomText(data?.model,120).replace(/^gpt-(\d+(?:\.\d+)?)-(astra|sol|terra)$/i,
     (_, version, name) => 'GPT-'+version+' '+name[0].toUpperCase()+name.slice(1).toLowerCase());
   const effort = roomText(data?.effort,30).toLowerCase().replace(/[-_]/g,' ');
@@ -25,10 +26,16 @@ function paintCodexSettings(id, data) {
   group.dataset.values = key;
   group.replaceChildren();
   for (const [label, value, cls] of fields) {
-    if (value) appendText(appendText(group,'span',cls,label+' '),'b','',value);
+    if (value) appendText(appendText(group,'span',cls,next ? '' : label+' '),'b','',value);
   }
   if (routed) appendText(group,'span','','Auto-selected');
   group.hidden = !group.childElementCount;
+}
+
+function receiveConfirmedRoomSettings(data, showNext = false) {
+  if (!data || typeof data !== 'object') return;
+  paintCodexSettings('dashboardRoomSettings',data);
+  if (showNext || !$('nextRoomSettings').hidden) paintCodexSettings('nextRoomSettings',data);
 }
 
 function clearWorkingCodexSettings() {
@@ -571,10 +578,8 @@ function refreshRoomList(list, entries, makeRow) {
     const current = list.children[index];
     if (!current) list.append(next);
     else if (roomDisplayStyles.has(current)) {
-      const zoom = current.style.getPropertyValue('--room-zoom');
-      if (zoom) next.style.setProperty('--room-zoom',zoom);
-      if (current.dataset.roomLayout) next.dataset.roomLayout = current.dataset.roomLayout;
-      next.toggleAttribute('data-room-focus',current.hasAttribute('data-room-focus'));
+      const display = readRoomDisplay(current);
+      writeRoomDisplay(next,display);
       if (!current.isEqualNode(next)) {
         // Keep display edits on a live row whose text or value has arrived.
         const sameRow = current.querySelector('strong')?.textContent === next.querySelector('strong')?.textContent;
@@ -583,11 +588,7 @@ function refreshRoomList(list, entries, makeRow) {
           for (const change of roomDisplayHistory) {
             for (const entry of change.before) if (entry[0] === current) entry[0] = next;
           }
-        } else {
-          next.style.removeProperty('--room-zoom');
-          delete next.dataset.roomLayout;
-          delete next.dataset.roomFocus;
-        }
+        } else writeRoomDisplay(next);
         roomDisplayStyles.delete(current);
         current.replaceWith(next);
       }
@@ -924,12 +925,44 @@ function clearRoomVoiceNotice() {
   paintStatus();
 }
 
+const roomDisplayProperties = ['--room-zoom','--room-color','--room-weight','--room-align','--room-outline'];
+const roomDisplayColors = {blue:'#7cafff',red:'#f09589',green:'#9acb9e',yellow:'#f0d47c',orange:'#f2ad77',
+  purple:'#c6a6f5',pink:'#f2aac8',teal:'#88d2c6',white:'#fffaf1',black:'#100e0c',gray:'#b5aaa0',gold:'#c9a96a'};
+const roomDisplayWeights = {light:'300',normal:'400',bold:'800'};
+const roomDisplaySteps = ['larger','smaller','focus','chart','list','grid','style'];
+
+function readRoomDisplay(node) {
+  return {
+    properties:roomDisplayProperties.map(name => node.style.getPropertyValue(name)),
+    layout:node.dataset.roomLayout,
+    focus:node.hasAttribute('data-room-focus')
+  };
+}
+
+function writeRoomDisplay(node, state = {}) {
+  roomDisplayProperties.forEach((name,index) => {
+    const value = state.properties?.[index];
+    if (value) node.style.setProperty(name,value);
+    else node.style.removeProperty(name);
+  });
+  if (state.layout) node.dataset.roomLayout = state.layout;
+  else delete node.dataset.roomLayout;
+  node.toggleAttribute('data-room-focus',!!state.focus);
+}
+
+function validRoomStyle(style) {
+  if (!style || typeof style !== 'object' || Array.isArray(style)) return false;
+  const keys = Object.keys(style);
+  return keys.length > 0 && keys.every(key =>
+    (key === 'color' && typeof style.color === 'string' && Object.hasOwn(roomDisplayColors,style.color)) ||
+    (key === 'weight' && typeof style.weight === 'string' && Object.hasOwn(roomDisplayWeights,style.weight)) ||
+    (key === 'align' && ['left','center','right'].includes(style.align)));
+}
+
 function clearRoomDisplayEdits(board = false) {
   for (const node of roomDisplayStyles) {
     if ($('board').contains(node) && !node.closest('#veil') && !board) continue;
-    node.removeAttribute('data-room-layout');
-    node.removeAttribute('data-room-focus');
-    node.style.removeProperty('--room-zoom');
+    writeRoomDisplay(node);
     roomDisplayStyles.delete(node);
   }
   for (let index = roomDisplayHistory.length - 1; index >= 0; index--) {
@@ -949,42 +982,9 @@ function animateRoomDisplay(node, priorZoom) {
   motion.id = 'room-display';
 }
 
-function applyRoomTransform(data) {
-  const {op} = data || {};
-  if (!['larger','smaller','focus','reset','undo','chart','list','grid','next','previous'].includes(op)) return;
-  finishTypedRoomCommand();
-  if (Object.hasOwn(data,'surfaceId') && data.surfaceId !== roomSurfaceId) return;
-  const stage = currentRoomDisplay();
+function roomTransformNodes(data, stage) {
+  const {op} = data;
   const {root,kind} = stage;
-  if (!root) { showRoomVoiceNotice('There is no display to adjust right now.'); return; }
-  if (op === 'next' || op === 'previous') {
-    if (kind === 'catalog' && !$(op === 'next' ? 'roomNext' : 'roomPrevious').disabled) moveRoomPage(op);
-    else showRoomVoiceNotice(op === 'next' ? 'There is no next page.' : 'There is no previous page.');
-    return;
-  }
-  if (op === 'undo') {
-    const index = roomDisplayHistory.findLastIndex(change => change.anchor === root);
-    if (index < 0) { showRoomVoiceNotice('There is no display change to undo.'); return; }
-    const [change] = roomDisplayHistory.splice(index,1);
-    const lead = change.before.find(([node]) => node.isConnected)?.[0];
-    const priorZoom = lead && Number(getComputedStyle(lead).zoom);
-    for (const [node,zoom,layout,focused] of change.before) {
-      if (!node.isConnected) continue;
-      if (zoom) node.style.setProperty('--room-zoom',zoom);
-      else node.style.removeProperty('--room-zoom');
-      if (layout) node.dataset.roomLayout = layout;
-      else delete node.dataset.roomLayout;
-      node.toggleAttribute('data-room-focus',focused);
-    }
-    if (lead) animateRoomDisplay(lead,priorZoom);
-    return;
-  }
-  if (op === 'reset') {
-    clearRoomDisplayEdits(kind === 'board');
-    animateRoomDisplay(kind === 'board' ? $('boardDeck') : root);
-    return;
-  }
-
   const targets = roomDisplayTargets(stage);
   const target = roomText(data.target,120).toLowerCase() || 'primary';
   let nodes = [];
@@ -1017,32 +1017,86 @@ function applyRoomTransform(data) {
     const matches = targets.labels.filter(node => roomText(node.dataset.surfaceLabel || node.textContent,120).toLowerCase() === target);
     nodes = matches.map(node => node.closest(roomDisplayRows + (kind === 'board' ? ',.t,#alarm' : '')) || node);
   }
-  nodes = [...new Set(nodes)].filter(visibleRoomNode);
-  if (!nodes.length) {
-    showRoomVoiceNotice(op === 'chart' ? 'This display has no chart values.' : 'That part of the display is unavailable.');
-    return;
-  }
-  const priorZoom = Number(getComputedStyle(nodes[0]).zoom);
-  const previousFocus = root.hasAttribute('data-room-focus') ? root : root.querySelector('[data-room-focus]');
-  const changed = op === 'focus' && previousFocus ? [...new Set([...nodes,previousFocus])] : nodes;
-  roomDisplayHistory.push({anchor:root, before:changed.map(node => [node,node.style.getPropertyValue('--room-zoom'),
-    node.dataset.roomLayout,node.hasAttribute('data-room-focus')])});
-  if (roomDisplayHistory.length > 24) roomDisplayHistory.shift();
-  changed.forEach(node => roomDisplayStyles.add(node));
-  if (op === 'focus') {
+  return [...new Set(nodes)].filter(visibleRoomNode);
+}
+
+function applyRoomTransformStep(step, nodes, root) {
+  if (step.op === 'focus') {
+    const previousFocus = root.hasAttribute('data-room-focus') ? root : root.querySelector('[data-room-focus]');
     previousFocus?.removeAttribute('data-room-focus');
     nodes[0].setAttribute('data-room-focus','');
     if (nodes[0].closest('#answerBody')) nodes[0].scrollIntoView({block:'nearest',inline:'nearest'});
-  } else if (op === 'larger' || op === 'smaller') {
-    const delta = (op === 'larger' ? 1 : -1) * (data.amount === 2 ? .5 : .25);
+  } else if (step.op === 'larger' || step.op === 'smaller') {
+    const delta = (step.op === 'larger' ? 1 : -1) * (step.amount === 2 ? .5 : .25);
     for (const node of nodes) {
       const zoom = Number(node.style.getPropertyValue('--room-zoom')) || 1;
       node.style.setProperty('--room-zoom',Math.min(2,Math.max(.65,zoom+delta)));
     }
-  } else {
-    nodes.forEach(node => { node.dataset.roomLayout = op; });
+  } else if (step.op === 'style') {
+    const {color,weight,align} = step.style;
+    for (const node of nodes) {
+      if (color) {
+        node.style.setProperty('--room-color',roomDisplayColors[color]);
+        node.style.setProperty('--room-outline',color === 'black' ? '.055em' : '0');
+      }
+      if (weight) node.style.setProperty('--room-weight',roomDisplayWeights[weight]);
+      if (align) node.style.setProperty('--room-align',align);
+    }
+  } else nodes.forEach(node => { node.dataset.roomLayout = step.op; });
+}
+
+function applyRoomTransform(data) {
+  const {op} = data || {};
+  if (![...roomDisplaySteps,'sequence','reset','undo','next','previous'].includes(op)) return;
+  finishTypedRoomCommand();
+  if (Object.hasOwn(data,'surfaceId') && data.surfaceId !== roomSurfaceId) return;
+  const stage = currentRoomDisplay();
+  const {root,kind} = stage;
+  if (!root) { showRoomVoiceNotice('There is no display to adjust right now.'); return; }
+  if (op === 'next' || op === 'previous') {
+    if (kind === 'catalog' && !$(op === 'next' ? 'roomNext' : 'roomPrevious').disabled) moveRoomPage(op);
+    else showRoomVoiceNotice(op === 'next' ? 'There is no next page.' : 'There is no previous page.');
+    return;
   }
-  animateRoomDisplay(nodes[0],priorZoom);
+  if (op === 'undo') {
+    const index = roomDisplayHistory.findLastIndex(change => change.anchor === root);
+    if (index < 0) { showRoomVoiceNotice('There is no display change to undo.'); return; }
+    const [change] = roomDisplayHistory.splice(index,1);
+    const lead = change.before.find(([node]) => node.isConnected)?.[0];
+    const priorZoom = lead && Number(getComputedStyle(lead).zoom);
+    for (const [node,state] of change.before) if (node.isConnected) writeRoomDisplay(node,state);
+    if (lead) animateRoomDisplay(lead,priorZoom);
+    return;
+  }
+  if (op === 'reset') {
+    clearRoomDisplayEdits(kind === 'board');
+    animateRoomDisplay(kind === 'board' ? $('boardDeck') : root);
+    return;
+  }
+  const steps = op === 'sequence' ? data.steps : [data];
+  if (!Array.isArray(steps) || !steps.length || steps.length > 4 || steps.some(step =>
+    !roomDisplaySteps.includes(step?.op) || (step.op === 'style' && !validRoomStyle(step.style)))) {
+    showRoomVoiceNotice('That display change is unavailable.');
+    return;
+  }
+  const plan = steps.map(step => [step,roomTransformNodes(step,stage)]);
+  const missing = plan.find(([,nodes]) => !nodes.length)?.[0];
+  if (missing) {
+    showRoomVoiceNotice(missing.op === 'chart' ? 'This display has no chart values.' : 'That part of the display is unavailable.');
+    return;
+  }
+  const changed = new Set(plan.flatMap(([,nodes]) => nodes));
+  if (steps.some(step => step.op === 'focus')) {
+    const previousFocus = root.hasAttribute('data-room-focus') ? root : root.querySelector('[data-room-focus]');
+    if (previousFocus) changed.add(previousFocus);
+  }
+  const lead = plan[0][1][0];
+  const priorZoom = Number(getComputedStyle(lead).zoom);
+  roomDisplayHistory.push({anchor:root,before:[...changed].map(node => [node,readRoomDisplay(node)])});
+  if (roomDisplayHistory.length > 24) roomDisplayHistory.shift();
+  changed.forEach(node => roomDisplayStyles.add(node));
+  for (const [step,nodes] of plan) applyRoomTransformStep(step,nodes,root);
+  animateRoomDisplay(lead,priorZoom);
 }
 
 const roomDisplayObserver = new MutationObserver(reportRoomSurface);
@@ -1055,7 +1109,7 @@ window.addEventListener('resize',reportRoomSurface);
 let roomVoice = null;
 const emptyVoiceMeter = Array(17).fill(0);
 const roomVoiceLabels = {off:'Microphone off',wake:'Say “Hey Monday”',ready:'Listening',
-  hearing:'Hearing you',transcribing:'Transcribing'};
+  hearing:'Hearing you',transcribing:'Transcribing',speaking:'Audio playing'};
 
 function clearRoomVoice(mode = '') {
   roomVoice = mode ? {mode,expires:0,levels:emptyVoiceMeter,words:''} : null;
@@ -1093,6 +1147,7 @@ function paintRoomVoice() {
   if (mode && muted) mode = 'off';
   else if (mode && micAvailable !== true && mode !== 'off') mode = '';
   else if (['ready','hearing','transcribing'].includes(mode) && remaining <= 0) mode = 'wake';
+  if (connected && turnState === 'speaking' && mode !== 'hearing' && mode !== 'transcribing') mode = 'speaking';
   const capturing = !privateMode && (mode === 'hearing' || mode === 'transcribing');
   const seconds = mode === 'ready' ? Math.ceil(remaining / 1000) : 0;
   const time = seconds ? Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0') : '';

@@ -156,8 +156,8 @@ def check_live_voice(page, card, event, commands, shot):
 
 
 def check_current_display(page, card, event, commands, shot):
-    def transform(op, target='primary'):
-        event({'type':'panel', 'name':'room_transform', 'data':{'op':op, 'target':target}})
+    def transform(op, target='primary', **fields):
+        event({'type':'panel', 'name':'room_transform', 'data':{'op':op, 'target':target, **fields}})
 
     def surface():
         return [m['data'] for m in commands if m['type'] == 'room_surface'][-1]
@@ -182,20 +182,60 @@ def check_current_display(page, card, event, commands, shot):
     expect(page.locator('#board h1')).to_have_css('zoom','1')
 
     event({'type':'transcript','text':'Hey Monday, what is my name?','final':True})
-    event({'type':'reply','text':'Your name is Samuel Abraham.','public':True,'label':'Name'})
+    event({'type':'reply','text':'You’re Samuel.','public':True,'label':'Name'})
     reply = page.locator('#wReply')
-    expect(reply).to_have_text('Your name is Samuel Abraham.')
-    assert surface() == {'kind':'reply','labels':['Name'],'title':'Name','summary':'Your name is Samuel Abraham.'}
+    expect(reply).to_have_text('You’re Samuel.')
+    assert surface() == {'kind':'reply','labels':['Name'],'title':'Name','summary':'You’re Samuel.'}
     previous = reply.element_handle()
     transform('larger','Name')
-    transform('larger','Samuel Abraham')
+    transform('larger','Samuel')
     expect(reply).to_have_css('zoom','1.5')
     assert previous.evaluate("node => node === document.querySelector('#wReply')")
     shot('current-reply-larger')
+    baseline_color = reply.evaluate('node => getComputedStyle(node).color')
+    baseline_alignment = reply.evaluate('node => getComputedStyle(node).textAlign')
+    baseline_weight = reply.evaluate('node => getComputedStyle(node).fontWeight')
+    transform('style','all',style={'color':'blue'})
+    expect(reply).to_have_css('color','rgb(124, 175, 255)')
+    expect(reply).to_have_css('font-weight',baseline_weight)
+    expect(reply).to_have_css('text-align',baseline_alignment)
+    expect(reply).to_have_text('You’re Samuel.')
+    assert previous.evaluate("node => node === document.querySelector('#wReply')")
+    shot('native-style-blue')
+    transform('undo')
+    expect(reply).to_have_css('color',baseline_color)
+    expect(reply).to_have_css('zoom','1.5')
+    shot('native-style-undo')
+    transform('style','all',style={'color':'blue','weight':'normal','align':'center'})
+    expect(reply).to_have_css('color','rgb(124, 175, 255)')
+    expect(reply).to_have_css('font-weight','400')
+    expect(reply).to_have_css('text-align','center')
+    transform('undo')
+    expect(reply).to_have_css('color',baseline_color)
+    expect(reply).to_have_css('font-weight',baseline_weight)
+    expect(reply).to_have_css('text-align',baseline_alignment)
+    transform('sequence',steps=[
+        {'op':'style','target':'all','style':{'color':'teal'}},
+        {'op':'larger','target':'primary'}
+    ])
+    expect(reply).to_have_css('color','rgb(136, 210, 198)')
+    expect(reply).to_have_css('zoom','1.75')
+    transform('undo')
+    expect(reply).to_have_css('color',baseline_color)
+    expect(reply).to_have_css('zoom','1.5')
+    transform('sequence',steps=[
+        {'op':'larger','target':'primary'},
+        {'op':'style','target':'all','style':{'color':'url(example.png)'}}
+    ])
+    expect(page.locator('#roomVoiceNotice')).to_have_text('That display change is unavailable.')
+    expect(reply).to_have_css('zoom','1.5')
+    expect(reply).to_have_css('color',baseline_color)
     event({'type':'state','value':'listening'})
     expect(reply).to_have_css('zoom','1.5')
     event({'type':'transcript','text':'Hey Monday, compare edit time','final':True})
-    card('working',phase='tool',summary='Reviewing sample edit times')
+    card('working',phase='tool',summary='Reviewing sample edit times',model='gpt-6.3-astra',effort='ultra',speed='fast')
+    event({'type':'panel','name':'room_followup','data':{'status':'queued','position':1,
+        'active':'Compare edit time','queue':['Include the final pass'],'elapsed':52}})
     event({'type':'panel','name':'room_notice','data':{'text':'I hear you. Your request is still running.'}})
     expect(page.locator('#roomVoiceNotice')).to_be_visible()
     expect(page.locator('#roomProgress')).to_have_text('Codex is using a tool')
@@ -203,18 +243,53 @@ def check_current_display(page, card, event, commands, shot):
     transform('undo')
     expect(reply).to_have_css('zoom','1.25')
     shot('current-reply-busy')
+    active_settings = page.locator('#workingRoomSettings span')
+    next_settings = page.locator('#nextRoomSettings span')
+    event({'type':'panel','name':'room_followup','data':{'status':'notice','summary':'Next request · GPT-6.2 Sol · Low · Fast',
+         'room_settings':{'model':'gpt-6.2-sol','effort':'low','speed':'fast'}}})
+    expect(active_settings).to_have_text(['Model GPT-6.3 Astra','Reasoning Ultra','Speed Fast'])
+    expect(next_settings).to_have_text(['GPT-6.2 Sol','Low','Fast'])
+    expect(page.locator('#roomLocalNotice')).to_be_empty()
+    event({'type':'reply','duringTask':True,'text':'Today is Monday, December 7.'})
+    expect(page.locator('#roomVoiceNotice')).to_have_text('Today is Monday, December 7.')
+    expect(reply).to_have_text('You’re Samuel.')
+    expect(page.locator('#roomCurrentText')).to_have_text('Compare edit time')
+    expect(page.locator('#roomQueueList li')).to_have_text(['Include the final pass'])
+    expect(page.locator('#roomProgress')).to_have_text('Codex is using a tool')
+    expect(page.locator('#roomElapsed')).to_have_text(re.compile(r'0:5[2-9] elapsed'))
+    event({'type':'state','value':'speaking'})
+    expect(page.locator('#roomVoiceMode')).to_have_text('Audio playing')
+    expect(page.locator('#roomProgress')).to_have_text('Codex is using a tool')
     event({'type':'panel','name':'clock','data':{'duringTask':True}})
     expect(page.locator('#roomCompanion')).to_be_visible()
     assert surface()['kind'] == 'clock'
     transform('larger','Time')
     expect(page.locator('#roomCompanion')).to_have_css('zoom','1.25')
     expect(reply).to_have_css('zoom','1.25')
+    assert page.locator('#roomCompanion').evaluate(
+        "node => node.getBoundingClientRect().bottom <= document.querySelector('#wReply').getBoundingClientRect().top")
+    event({'type':'state','value':'listening'})
+    for level in [.07,.18,.56,.82,.59,.31,.12,.18,.72,.94,.60,.28,.55,.82,.68,.36,.75]:
+        event({'type':'panel','name':'room_voice','data':{'mode':'hearing','remainingMs':110000,
+            'level':level,'partial':'Could you show just the final pass?'}})
+    expect(page.locator('#roomVoiceMode')).to_have_text('Hearing you')
+    expect(page.locator('#roomVoiceWords')).to_have_text('Could you show just the final pass?')
+    expect(page.locator('#roomCompanion')).to_be_visible()
+    expect(page.locator('#roomVoiceNotice')).to_have_text('Today is Monday, December 7.')
+    expect(page.locator('#roomQueueList li')).to_have_text(['Include the final pass'])
+    shot('native-busy-local-and-settings')
+    event({'type':'panel','name':'room_voice','data':{'mode':'ready','remainingMs':45000}})
 
     card('answer',title='edit time',summary='Time by step',public=True,
          chart={'unit':'min','points':[{'label':'Rough cut','value':32},{'label':'Color pass','value':18}]},
          rows=[{'label':'Review','detail':'Check the final timing.'}])
     expect(page.locator('#artifactTitle')).to_have_text('edit time')
     expect(page.locator('#roomVoiceNotice')).to_be_empty()
+    expect(page.locator('#roomCompanion')).to_be_hidden()
+    event({'type':'panel','name':'room_notice','data':{'text':'Next request will use automatic speed.',
+        'room_settings':{'model':'gpt-6.2-sol','effort':'medium','speed':'auto'}}})
+    expect(next_settings).to_have_text(['GPT-6.2 Sol','Medium','Automatic'])
+    expect(page.locator('#artifactTitle')).to_have_text('edit time')
     assert surface()['kind'] == 'answer' and 'Rough cut' in surface()['labels']
     chart = page.locator('#roomChart')
     bar = chart.locator('.room-chart-track').first

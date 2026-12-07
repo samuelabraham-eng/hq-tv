@@ -1,5 +1,11 @@
 # LOG, hq-tv
 
+## 2026-12-07, preserve the answer through controls
+
+Samuel rejected a color change that replaced his answer with new text. Codex and an engineering helper added reversible native color, weight, alignment and compound changes. Only validated targets and palette values reach the current selection. While a request runs, show the live words, clock, short replies, queue, actual model and next selection together. Combined the date and clock and removed a duplicate confirmation after the first screenshot review.
+
+[Source hashes](docs/reviews/2026-12-07-controls/tv.sha256), [WebKit](docs/reviews/2026-12-07-controls/webkit.txt), [scenes](docs/reviews/2026-12-07-controls/scenes.txt) and [tests](docs/reviews/2026-12-07-controls/pytest.txt). The builder, independent reviewers and lead checked [blue](docs/reviews/2026-12-07-controls/native-style-blue-1280.png), [undo](docs/reviews/2026-12-07-controls/native-style-undo-1280.png) and [busy](docs/reviews/2026-12-07-controls/native-busy-local-and-settings-1280.png) fixture renders. Installed accessibility confirmed the same text and dimensions in blue and bone. The microphone remained off. A physical across-room retest remains open.
+
 ## 2026-12-07, live speech and edits in the same TV surface
 
 Samuel wanted to see what Monday hears while he speaks, know when follow-ups are welcome, and edit the current result without a floating HTML page. Codex and the TV worker kept the existing design. The authenticated TV reports a bounded selection with a transient ID. A local command can change size, focus or layout, then undo it. A pending answer remains readable and a failed restyle can leave it in place.

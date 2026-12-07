@@ -1,0 +1,4 @@
+{"width": 1920, "reduced": false, "recognition": {"domMs": 13, "frameMs": 36}, "retry": {"domMs": 3, "frameMs": 32}, "result": {"domMs": 8, "frameMs": 33}, "progressive": {"domMs": 3, "frameMs": 22}}
+{"width": 1280, "reduced": false, "recognition": {"domMs": 9, "frameMs": 32}, "retry": {"domMs": 4, "frameMs": 31}, "result": {"domMs": 8, "frameMs": 29}, "progressive": {"domMs": 4, "frameMs": 25}}
+{"width": 390, "reduced": false, "recognition": {"domMs": 9, "frameMs": 30}, "retry": {"domMs": 4, "frameMs": 32}, "result": {"domMs": 9, "frameMs": 26}, "progressive": {"domMs": 3, "frameMs": 38}}
+{"width": 1280, "reduced": true, "recognition": {"domMs": 9, "frameMs": 32}, "retry": {"domMs": 4, "frameMs": 31}, "result": {"domMs": 8, "frameMs": 29}, "progressive": {"domMs": 3, "frameMs": 25}}
