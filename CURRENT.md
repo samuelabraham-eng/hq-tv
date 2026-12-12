@@ -3,14 +3,12 @@
 > Generated automatically. Do not hand edit, it is overwritten every autosave.
 > **Any session touching this project reads this file before opening any build.**
 
-> Check prior issues in Samuel HQ with `python3 tools/issues.py --project hq-tv`. Then repeat with task keywords for lessons across projects.
-
 | | |
 |---|---|
-| Stamped | 2026-12-12 14:05 |
-| Stamped from | Samuel’s MacBook Pro |
-| Last commit | 2026-12-07 03:01 |
-| Last commit was | autosave 2026-12-07 03:00 from Samuel’s MacBook Pro |
+| Stamped | 2026-12-12 15:08 |
+| Stamped from | Samuel's Windows Desktop |
+| Last commit | 2026-12-12 14:05 |
+| Last commit was | autosave 2026-12-12 14:04 from Samuel’s MacBook Pro |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -32,14 +30,14 @@ Read it before restyling anything. Never restyle outside it.
 
 Newest first. The top entry is almost always the live build.
 
-- `TV14-board.html` · 2026-12-07 01:50
-- `TV13-live-board.html` · 2026-11-25 19:23
-- `index.html` · 2026-11-07 17:07
-- `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
-- `build-loop-2026-08-10/LAUNCHER.html` · 2026-08-13 15:12
-- `build-loop-2026-08-10/TV12-mosaic.html` · 2026-08-13 15:03
-- `build-loop-2026-08-10/TV11-sky.html` · 2026-08-13 15:01
-- `build-loop-2026-08-10/TV10-views.html` · 2026-08-13 14:57
+- `TV14-board.html` · 2026-12-12 15:08
+- `TV13-live-board.html` · 2026-11-27 20:49
+- `index.html` · 2026-11-07 17:08
+- `build-loop-2026-08-10/TV12-mosaic.html` · 2026-09-01 01:32
+- `build-loop-2026-08-10/TV11-sky.html` · 2026-09-01 01:32
+- `build-loop-2026-08-10/TV10-views.html` · 2026-09-01 01:32
+- `build-loop-2026-08-10/TV06-board.html` · 2026-09-01 01:32
+- `build-loop-2026-08-10/TV05-dayparts.html` · 2026-09-01 01:32
 
 ---
 
