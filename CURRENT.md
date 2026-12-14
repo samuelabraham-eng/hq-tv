@@ -1,14 +1,17 @@
 # CURRENT - hq-tv
 
-> Generated automatically. Do not hand edit, it is overwritten every autosave.
+> Generated snapshot. Check the date and the deployment record before choosing a build.
 > **Any session touching this project reads this file before opening any build.**
 
+> Check prior issues in Samuel HQ with `python3 tools/issues.py --project hq-tv`. Then repeat with task keywords for lessons across projects.
+
+> Check HQ issue records manually.
 | | |
 |---|---|
-| Stamped | 2026-12-14 15:08 |
-| Stamped from | Samuel's Windows Desktop |
-| Last commit | 2026-12-14 13:08 |
-| Last commit was | autosave 2026-12-14 13:07 from Samuel's Windows Desktop |
+| Stamped | 2026-12-14 16:26 |
+| Stamped from | Samuel’s MacBook Pro |
+| Last commit | 2026-12-14 15:08 |
+| Last commit was | autosave 2026-12-14 15:07 from Samuel's Windows Desktop |
 | Branch | main |
 | GitHub | samuelabraham-eng/hq-tv |
 
@@ -26,18 +29,18 @@ Read it before restyling anything. Never restyle outside it.
 > - Font: Plus Jakarta Sans (400/500/700/800), display headings bold lowercase
 > - Warm black, premium, calm, generous spacing. No gradients, no glassmorphism,
 
-## Most recently touched build files
+## Recently touched tracked files
 
-Newest first. The top entry is almost always the live build.
+Newest first by local file time. Use the project README, brief or deployment notes to identify the live entry point.
 
-- `TV14-board.html` · 2026-12-12 15:08
-- `TV13-live-board.html` · 2026-11-27 20:49
-- `index.html` · 2026-11-07 17:08
-- `build-loop-2026-08-10/TV12-mosaic.html` · 2026-09-01 01:32
-- `build-loop-2026-08-10/TV11-sky.html` · 2026-09-01 01:32
-- `build-loop-2026-08-10/TV10-views.html` · 2026-09-01 01:32
-- `build-loop-2026-08-10/TV06-board.html` · 2026-09-01 01:32
-- `build-loop-2026-08-10/TV05-dayparts.html` · 2026-09-01 01:32
+- `TV14-board.html` · 2026-12-07 01:50
+- `TV13-live-board.html` · 2026-11-25 19:23
+- `index.html` · 2026-11-07 17:07
+- `build-loop-2026-08-10/TV03-money.html` · 2026-08-13 15:15
+- `build-loop-2026-08-10/LAUNCHER.html` · 2026-08-13 15:12
+- `build-loop-2026-08-10/TV12-mosaic.html` · 2026-08-13 15:03
+- `build-loop-2026-08-10/TV11-sky.html` · 2026-08-13 15:01
+- `build-loop-2026-08-10/TV10-views.html` · 2026-08-13 14:57
 
 ---
 
