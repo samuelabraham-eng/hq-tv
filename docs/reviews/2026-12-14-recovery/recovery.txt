@@ -1,0 +1,12 @@
+webkit board 1280 720 passed
+webkit board 390 844 passed
+webkit board 1920 1080 passed
+webkit socket 1280 720 passed
+webkit socket 390 844 passed
+webkit socket 1920 1080 passed
+chromium board 1280 720 passed
+chromium board 390 844 passed
+chromium board 1920 1080 passed
+chromium socket 1280 720 passed
+chromium socket 390 844 passed
+chromium socket 1920 1080 passed

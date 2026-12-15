@@ -1,5 +1,11 @@
 # LOG, hq-tv
 
+## 2026-12-14 | Recover an interrupted board
+
+Codex tested the board with synthetic traffic in WebKit and Chromium. A quiet connection now gets a ping after 15 seconds. Five seconds without incoming traffic detaches that socket and uses the existing reconnect path. Resume retains elapsed time. Never replay a question or a decision. Keep an unsent non-private draft. Clear failed follow-ups on explicit confirmation from the helper.
+
+A single completed measure is readable before the comparison chart arrives. Long requests get a quiet status and keep running. Today shows dated checks and Eastern due times. Privacy hides protected rows and the deadline headline. Disconnected feeds clear stale actions. Critical alerts lead the scrollable list. The design tokens and alarm contract stay unchanged. See [synthetic checks](docs/reviews/2026-12-14-recovery/). Physical microphone and television behavior need a live check.
+
 ## 2026-12-07, preserve the answer through controls
 
 Samuel rejected a color change that replaced his answer with new text. Codex and an engineering helper added reversible native color, weight, alignment and compound changes. Only validated targets and palette values reach the current selection. While a request runs, show the live words, clock, short replies, queue, actual model and next selection together. Combined the date and clock and removed a duplicate confirmation after the first screenshot review.

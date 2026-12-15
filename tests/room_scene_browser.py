@@ -146,7 +146,7 @@ def check(browser, width, height, shots, reduced=False):
     page.get_by_role("textbox", name="ask a follow-up").fill("Where is the tripod?")
     page.get_by_role("textbox", name="ask a follow-up").press("Enter")
     assert {"type":"simulate","utterance":"Hey Monday, Where is the tripod?"} in commands
-    expect(page.locator("#roomQueueText")).to_have_text("Follow-up sent")
+    expect(page.locator("#roomQueueText")).to_have_text("Follow-up sent. Waiting for confirmation.")
     frame({"type":"transcript","text":"Where is the tripod?","final":True,"duringTask":True})
     panel("room_followup", {"status":"queued","position":2,"active":"Prepare for the shoot",
                            "queue":["Where is the tripod?","Add a rain plan."]})

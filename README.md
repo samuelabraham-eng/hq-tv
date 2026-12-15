@@ -142,6 +142,8 @@ anything in this page.
 
 ## Tests
 
+Run `python3 tests/dashboard_recovery_browser.py` with Playwright, WebKit and Chrome installed. It intercepts all requests and tests interrupted feeds, private mode, draft retention and reconnect across three screen sizes. No real microphone, account or board is needed.
+
 | Layer | Command |
 |---|---|
 | Source contract (fast, no browser) | `~/monday-venv/bin/python -m pytest tests/test_live_board.py -q` |

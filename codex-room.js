@@ -700,7 +700,7 @@ function paintFirstRoomView(view, lead, live = false) {
     if (!title && !summary && !rows.length && !chart && !clearsChart) return;
     if (keepFollowupAnswer && !summary && !rows.length && !chart) return;
     if ($('firstRoomView').hidden) clearAnswer();
-    liveRoomCard = {title:title || liveRoomCard?.title || 'Codex preview',
+    liveRoomCard = {kind:view?.kind || liveRoomCard?.kind, title:title || liveRoomCard?.title || 'Codex preview',
       summary:summary || liveRoomCard?.summary || '', rows:rows.length ? rows : liveRoomCard?.rows || [],
       chart:clearsChart ? null : chart || liveRoomCard?.chart || null};
     paintFirstRoomContent(liveRoomCard,'','Live preview');
@@ -732,6 +732,8 @@ function paintFirstRoomContent(view, lead, state) {
   changeRoomText('firstRoomSummary',view.summary);
   changeRoomText('firstRoomLead',lead);
   paintRoomChart('firstRoomChart',view.chart);
+  $('firstRoomRows').toggleAttribute('data-single-measure',view.kind === 'comparison' &&
+    view.rows.length === 1 && !view.chart && view.rows[0].detail.length > 0 && view.rows[0].detail.length <= 20);
   refreshRoomList($('firstRoomRows'),roomRowsAlongsideChart(view.rows,view.chart),row => {
     const li = document.createElement('li');
     li.className = 'artifact-item';
@@ -774,6 +776,10 @@ function showCodexRoom(data) {
     if (!$('firstRoomView').hidden) $('firstRoomView').dataset.roomPublic = String(data.public === true);
     if (knownPhase || data.firstView || lead || liveRoomCard) showWorkingRoom();
     return;
+  }
+  if (data.kind === 'error' && data.queueCleared === true) {
+    roomQueuedRequests = [];
+    roomQueueNotice = '';
   }
   const resultContinuity = continuity || (!data.replay ? $('workingRoomContinuity').textContent : '');
   finishRoomWait();
